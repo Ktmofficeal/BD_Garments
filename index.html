@@ -246,7 +246,7 @@
     .progress { height: 8px; background: var(--surface-3); border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .progress > div { height: 100%; background: var(--green); }
     .list-item {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
       padding: 13px 14px; background: var(--surface); border: 1px solid var(--border);
       border-radius: 15px; margin-bottom: 10px;
     }
@@ -379,17 +379,18 @@
       text-decoration: none; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
 
-    /* Bottom Nav */
+    /* Bottom Nav (5 options including All history) */
     .bottom-nav {
       position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-      width: calc(100% - 24px); max-width: 436px;
-      background: rgba(18,18,24,0.92); backdrop-filter: blur(14px);
+      width: calc(100% - 20px); max-width: 444px;
+      background: rgba(18,18,24,0.94); backdrop-filter: blur(14px);
       border: 1px solid var(--border); border-radius: 999px;
-      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; z-index: 60;
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 5px; gap: 2px; z-index: 60;
     }
     .nav-btn {
-      background: none; border: 0; color: var(--muted); padding: 9px 4px;
-      border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+      background: none; border: 0; color: var(--muted); padding: 8px 2px;
+      border-radius: 999px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .nav-btn.active { background: var(--surface-3); color: var(--text); }
 
@@ -601,7 +602,7 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <strong>সাম্প্রতিক লেনদেন</strong>
-          <span class="muted" id="txCount">0টি</span>
+          <button class="tab-btn" style="padding:5px 10px;font-size:11px;" onclick="goPage('history')">All history</button>
         </div>
         <div id="homeTxList"></div>
       </div>
@@ -920,7 +921,7 @@
         <button class="tab-btn active" onclick="openMyPlans()">All</button>
         <button class="tab-btn" onclick="goPage('products')">Catalog</button>
         <button class="tab-btn" onclick="goPage('products')">VIP</button>
-        <button class="tab-btn" onclick="openMyPlans()">History</button>
+        <button class="tab-btn" onclick="goPage('history')">All history</button>
       </div>
 
       <div id="profileTimersList"></div>
@@ -929,12 +930,45 @@
       <a class="live-chat-fab" href="https://t.me/+5RCbL4kZAF4xYzk9" target="_blank">🎧 Live Chat</a>
     </div>
 
-    <!-- Bottom Nav -->
+    <!-- ALL HISTORY PAGE -->
+    <div id="page-history" class="page hidden">
+      <div class="topbar">
+        <h2 style="margin:0;">All history</h2>
+        <button class="tab-btn" onclick="goPage('home')">&lt; হোম</button>
+      </div>
+
+      <div class="row-3" style="margin-bottom:12px;">
+        <div class="mini-box">
+          <div class="muted">মোট বোনাস/আয়</div>
+          <div class="green" style="font-weight:800;" id="histIncomeSum">৳ 0</div>
+        </div>
+        <div class="mini-box">
+          <div class="muted">ডিপোজিট</div>
+          <div style="font-weight:800;color:#60a5fa;" id="histDepositSum">৳ 0</div>
+        </div>
+        <div class="mini-box">
+          <div class="muted">উইড্রো</div>
+          <div class="danger" style="font-weight:800;" id="histWithdrawSum">৳ 0</div>
+        </div>
+      </div>
+
+      <div class="tabs" id="historyFilterTabs">
+        <button class="tab-btn active" data-hfilter="all" onclick="setHistoryFilter('all')">সব</button>
+        <button class="tab-btn" data-hfilter="income" onclick="setHistoryFilter('income')">বোনাস ও আয়</button>
+        <button class="tab-btn" data-hfilter="deposit" onclick="setHistoryFilter('deposit')">ডিপোজিট</button>
+        <button class="tab-btn" data-hfilter="withdraw" onclick="setHistoryFilter('withdraw')">উইড্রো</button>
+      </div>
+
+      <div id="allHistoryList"></div>
+    </div>
+
+    <!-- Bottom Nav (5 options) -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-nav="home" onclick="goPage('home')">হোম</button>
       <button class="nav-btn" data-nav="products" onclick="goPage('products')">প্রোডাক্ট</button>
       <button class="nav-btn" data-nav="team" onclick="goPage('team')">টিম</button>
       <button class="nav-btn" data-nav="profile" onclick="goPage('profile')">প্রোফাইল</button>
+      <button class="nav-btn" data-nav="history" onclick="goPage('history')">All history</button>
     </nav>
   </section>
 
@@ -1114,6 +1148,7 @@ function saveDB() {
 let hideBalance = false;
 let selectedRechargeAmount = 700;
 let editingUserId = null;
+let currentHistoryFilter = "all";
 
 function showToast(msg) {
   const t = document.createElement("div");
@@ -1163,7 +1198,9 @@ function processAutoPayouts(u) {
       u.tx.unshift({
         title: `${p.id} ২৪ ঘণ্টা অটো আয়`,
         amt: `+৳ ${p.daily}`,
-        time: new Date().toLocaleTimeString("bn-BD")
+        time: new Date().toLocaleTimeString("bn-BD"),
+        ts: now,
+        kind: "income"
       });
       p.nextPayout += DAY_MS;
       changed = true;
@@ -1206,6 +1243,7 @@ function handleRegister() {
 
   const refCode = genRefCode();
   const uid = "U" + Date.now().toString().slice(-6);
+  const now = Date.now();
   const user = {
     id: uid,
     name,
@@ -1223,7 +1261,7 @@ function handleRegister() {
     refLink: `${location.origin}${location.pathname}?ref=${refCode}`,
     referredBy: refBy || null,
     plans: [],
-    tx: [{ title: "স্বাগত বোনাস", amt: "+৳ 250", time: "এইমাত্র" }],
+    tx: [{ title: "স্বাগত বোনাস", amt: "+৳ 250", time: "এইমাত্র", ts: now, kind: "income" }],
     lastCheckIn: null,
     createdAt: new Date().toLocaleDateString("bn-BD")
   };
@@ -1300,7 +1338,7 @@ function closeModal() {
 }
 
 function goPage(name) {
-  ["home", "products", "slot", "team", "profile"].forEach(p => {
+  ["home", "products", "slot", "team", "profile", "history"].forEach(p => {
     document.getElementById("page-" + p).classList.toggle("hidden", p !== name);
   });
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.nav === name));
@@ -1315,6 +1353,115 @@ function switchTeamTab(tab) {
     document.getElementById("team-" + t).classList.toggle("hidden", t !== tab);
   });
   document.querySelectorAll("#page-team .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.ttab === tab));
+}
+
+function setHistoryFilter(filter) {
+  currentHistoryFilter = filter;
+  document.querySelectorAll("#historyFilterTabs .tab-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.hfilter === filter);
+  });
+  renderAllHistory(currentUser());
+}
+
+function statusLabelBn(status) {
+  if (status === "approved") return { text: "অ্যাপ্রোভড", color: "var(--green)" };
+  if (status === "rejected") return { text: "রিজেক্টেড", color: "var(--danger)" };
+  return { text: "পেন্ডিং", color: "#fbbf24" };
+}
+
+function renderAllHistory(u) {
+  if (!u) return;
+  ensureUserFields(u);
+
+  const myDeposits = (DB.deposits || []).filter(d => d.uid === u.id).map(d => ({
+    id: d.id,
+    title: `ডিপোজিট (${d.method || "Nagad"}) • TrxID: ${d.trx || "-"}`,
+    amt: `+৳ ${Number(d.amount || 0).toLocaleString()}`,
+    numericAmt: Number(d.amount || 0),
+    time: d.time || "ডিপোজিট রিকুয়েস্ট",
+    ts: d.ts || 0,
+    kind: "deposit",
+    status: d.status || "pending"
+  }));
+
+  const myWithdraws = (DB.withdraws || []).filter(w => w.uid === u.id).map(w => {
+    const fee = w.fee ?? Math.round((w.amount || 0) * WITHDRAW_FEE_RATE);
+    const net = w.netAmount ?? Math.max(0, (w.amount || 0) - fee);
+    return {
+      id: w.id,
+      title: `উইড্রো (${w.wallet || "-"}) • চার্জ ৳${fee} • পাবেন ৳${net}`,
+      amt: `-৳ ${Number(w.amount || 0).toLocaleString()}`,
+      numericAmt: Number(w.amount || 0),
+      time: w.time || "উইড্রো রিকুয়েস্ট",
+      ts: w.ts || 0,
+      kind: "withdraw",
+      status: w.status || "pending"
+    };
+  });
+
+  const txItems = (u.tx || []).map((t, idx) => {
+    const isMinus = String(t.amt || "").trim().startsWith("-");
+    const parsedNum = Number(String(t.amt || "0").replace(/[^0-9.]/g, "")) || 0;
+    const isWdTx = /উইড্রো/i.test(t.title || "");
+    const kind = t.kind || (isWdTx ? "withdraw" : "income");
+    return {
+      id: "TX" + idx,
+      title: t.title || "লেনদেন",
+      amt: t.amt || "৳ 0",
+      numericAmt: parsedNum,
+      time: t.time || "",
+      ts: t.ts || (Date.now() - idx * 1000),
+      kind,
+      status: isMinus && !isWdTx ? "completed" : (kind === "income" ? "credited" : "logged")
+    };
+  });
+
+  const incomeSum = txItems
+    .filter(x => x.kind === "income" && String(x.amt).trim().startsWith("+"))
+    .reduce((s, x) => s + x.numericAmt, 0);
+  const depSum = myDeposits
+    .filter(x => x.status === "approved")
+    .reduce((s, x) => s + x.numericAmt, 0);
+  const wdSum = myWithdraws
+    .filter(x => x.status !== "rejected")
+    .reduce((s, x) => s + x.numericAmt, 0);
+
+  document.getElementById("histIncomeSum").textContent = "৳ " + incomeSum.toLocaleString();
+  document.getElementById("histDepositSum").textContent = "৳ " + depSum.toLocaleString();
+  document.getElementById("histWithdrawSum").textContent = "৳ " + wdSum.toLocaleString();
+
+  let combined = [...myDeposits, ...myWithdraws, ...txItems];
+  if (currentHistoryFilter === "income") {
+    combined = combined.filter(x => x.kind === "income");
+  } else if (currentHistoryFilter === "deposit") {
+    combined = combined.filter(x => x.kind === "deposit");
+  } else if (currentHistoryFilter === "withdraw") {
+    combined = combined.filter(x => x.kind === "withdraw");
+  }
+
+  combined.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+  const el = document.getElementById("allHistoryList");
+  if (!combined.length) {
+    el.innerHTML = `<div class="card muted">এই ক্যাটাগরিতে কোনো হিস্ট্রি পাওয়া যায়নি।</div>`;
+    return;
+  }
+
+  el.innerHTML = combined.map(item => {
+    const isMinus = String(item.amt || "").trim().startsWith("-");
+    const st = item.kind === "deposit" || item.kind === "withdraw"
+      ? statusLabelBn(item.status)
+      : { text: item.kind === "income" ? "বোনাস/আয়" : "লেনদেন", color: "var(--green)" };
+    return `
+      <div class="list-item">
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:700;word-break:break-word;">${item.title}</div>
+          <div class="muted" style="margin-top:3px;">${item.time} • <span style="color:${st.color};font-weight:700;">${st.text}</span></div>
+        </div>
+        <strong class="${isMinus ? "danger" : "green"}" style="white-space:nowrap;">${item.amt}</strong>
+      </div>
+    `;
+  }).join("");
 }
 
 function toggleBalanceHide() {
@@ -1401,13 +1548,15 @@ function renderUserUI() {
     `;
   }).join("");
 
-  document.getElementById("txCount").textContent = u.tx.length + "টি";
-  document.getElementById("homeTxList").innerHTML = u.tx.slice(0, 6).map(t => `
-    <div class="list-item" style="margin-bottom:8px;">
-      <div><strong>${t.title}</strong><div class="muted">${t.time}</div></div>
-      <strong class="green">${t.amt}</strong>
-    </div>
-  `).join("");
+  document.getElementById("homeTxList").innerHTML = u.tx.slice(0, 6).map(t => {
+    const isMinus = String(t.amt || "").trim().startsWith("-");
+    return `
+      <div class="list-item" style="margin-bottom:8px;">
+        <div><strong>${t.title}</strong><div class="muted">${t.time}</div></div>
+        <strong class="${isMinus ? "danger" : "green"}">${t.amt}</strong>
+      </div>
+    `;
+  }).join("");
 
   // Team
   document.getElementById("myRefCode").textContent = u.refCode;
@@ -1428,6 +1577,7 @@ function renderUserUI() {
   document.getElementById("profActivePlans").textContent = u.plans.length;
   document.getElementById("profileNoticeBar").textContent = "📢 " + (DB.announcement?.title || "BD GARMENTS");
   updateTimersDOM();
+  renderAllHistory(u);
 }
 
 function updateTimersDOM() {
@@ -1471,16 +1621,16 @@ function doSlotSpin() {
   u.spins -= 1;
   u.spinsDone += 1;
 
-  // সর্বোচ্চ ৳50 এর মধ্যে পুরস্কার
   const prizes = [5, 10, 15, 20, 30, 50];
   let win = (u.spinsDone % 50 === 0) ? 50 : prizes[Math.floor(Math.random() * 5)];
   win = Math.min(50, win);
 
+  const now = Date.now();
   u.balance += win;
   u.todayIncome += win;
   u.totalIncome += win;
   u.spinHistory.unshift({ win, time: new Date().toLocaleTimeString("bn-BD") });
-  u.tx.unshift({ title: "স্লট মেশিন পুরস্কার", amt: `+৳ ${win}`, time: "এইমাত্র" });
+  u.tx.unshift({ title: "স্লট মেশিন পুরস্কার", amt: `+৳ ${win}`, time: "এইমাত্র", ts: now, kind: "income" });
 
   document.getElementById("reel1").textContent = String(win);
   document.getElementById("reel2").textContent = String(win);
@@ -1506,6 +1656,7 @@ function openSlotHistory() {
 function distributeReferralCommission(buyer, price) {
   const rates = [0.25, 0.03, 0.01];
   let refCode = buyer.referredBy;
+  const now = Date.now();
   for (let lvl = 0; lvl < 3; lvl++) {
     if (!refCode) break;
     const upline = DB.users.find(x => x.refCode === refCode);
@@ -1515,7 +1666,7 @@ function distributeReferralCommission(buyer, price) {
       upline.balance += bonus;
       upline.teamCommission = (upline.teamCommission || 0) + bonus;
       upline.totalIncome += bonus;
-      upline.tx.unshift({ title: `টিম কমিশন (লেভেল ${lvl + 1})`, amt: `+৳ ${bonus}`, time: "এইমাত্র" });
+      upline.tx.unshift({ title: `টিম কমিশন (লেভেল ${lvl + 1})`, amt: `+৳ ${bonus}`, time: "এইমাত্র", ts: now, kind: "income" });
     }
     refCode = upline.referredBy;
   }
@@ -1530,7 +1681,7 @@ function buyPlan(id) {
   const now = Date.now();
   u.balance -= p.price;
   u.plans.push({ id: p.id, daily: p.daily, boughtAt: now, nextPayout: now + DAY_MS });
-  u.tx.unshift({ title: `${p.id} কেনা হয়েছে`, amt: `-৳ ${p.price.toLocaleString()}`, time: "এইমাত্র" });
+  u.tx.unshift({ title: `${p.id} কেনা হয়েছে`, amt: `-৳ ${p.price.toLocaleString()}`, time: "এইমাত্র", ts: now, kind: "plan" });
   if (isFirstPlan) distributeReferralCommission(u, p.price);
   saveDB();
   showToast(`${p.id} সক্রিয় হয়েছে! ২৪ ঘণ্টার টাইমার শুরু।`);
@@ -1557,11 +1708,12 @@ function dailyCheckIn() {
   const today = new Date().toDateString();
   if (u.lastCheckIn === today) return showToast("আজকের চেক-ইন সম্পন্ন হয়েছে!");
   const reward = Math.floor(Math.random() * 11) + 5;
+  const now = Date.now();
   u.lastCheckIn = today;
   u.balance += reward;
   u.todayIncome += reward;
   u.totalIncome += reward;
-  u.tx.unshift({ title: "দৈনিক চেক-ইন", amt: `+৳ ${reward}`, time: "এইমাত্র" });
+  u.tx.unshift({ title: "দৈনিক চেক-ইন", amt: `+৳ ${reward}`, time: "এইমাত্র", ts: now, kind: "income" });
   saveDB();
   showToast(`চেক-ইন বোনাস +৳${reward}!`);
   renderUserUI();
@@ -1587,11 +1739,12 @@ function redeemGift() {
   if (u.redeemedGifts.includes(code)) return showToast("আপনি এই কোড আগেই ব্যবহার করেছেন!");
   if (g.used >= g.limit) return showToast("এই কোডের ব্যবহারের সীমা শেষ!");
 
+  const now = Date.now();
   g.used = (g.used || 0) + 1;
   u.redeemedGifts.push(code);
   u.balance += g.amount;
   u.totalIncome += g.amount;
-  u.tx.unshift({ title: `গিফট কোড (${code})`, amt: `+৳ ${g.amount}`, time: "এইমাত্র" });
+  u.tx.unshift({ title: `গিফট কোড (${code})`, amt: `+৳ ${g.amount}`, time: "এইমাত্র", ts: now, kind: "income" });
   saveDB();
   showToast(`৳${g.amount} গিফট বোনাস যুক্ত হয়েছে!`);
   closeModal();
@@ -1646,19 +1799,23 @@ async function submitDeposit() {
     return showToast("এই ট্রানজেকশন ID আগেই ব্যবহার করা হয়েছে!");
   }
 
+  const now = Date.now();
   DB.deposits.unshift({
-    id: "D" + Date.now().toString().slice(-5),
+    id: "D" + now.toString().slice(-5),
     uid: u.id,
     name: u.name,
     phone: u.phone,
     method: "Nagad (" + NAGAD_NUMBER + ")",
     amount: selectedRechargeAmount,
     trx,
-    status: "pending"
+    status: "pending",
+    ts: now,
+    time: new Date().toLocaleString("bn-BD")
   });
   saveDB();
   showToast("ডিপোজিট রিকুয়েস্ট অ্যাডমিনের কাছে পাঠানো হয়েছে!");
   closeModal();
+  renderUserUI();
 }
 
 function openWithdraw() {
@@ -1699,12 +1856,13 @@ function submitWithdraw() {
 
   const fee = Math.round(amt * WITHDRAW_FEE_RATE);
   const netAmount = amt - fee;
+  const now = Date.now();
 
   u.balance -= amt;
-  u.tx.unshift({ title: `উইড্রো (চার্জ 10%: ৳${fee})`, amt: `-৳ ${amt}`, time: "পেন্ডিং" });
+  u.tx.unshift({ title: `উইড্রো (চার্জ 10%: ৳${fee})`, amt: `-৳ ${amt}`, time: "পেন্ডিং", ts: now, kind: "withdraw" });
 
   DB.withdraws.unshift({
-    id: "W" + Date.now().toString().slice(-5),
+    id: "W" + now.toString().slice(-5),
     uid: u.id,
     name: u.name,
     phone: u.phone,
@@ -1712,7 +1870,9 @@ function submitWithdraw() {
     amount: amt,
     fee,
     netAmount,
-    status: "pending"
+    status: "pending",
+    ts: now,
+    time: new Date().toLocaleString("bn-BD")
   });
   saveDB();
   showToast(`৳${amt} কেটে নেওয়া হয়েছে (চার্জ ৳${fee}, পাবেন ৳${netAmount})!`);
@@ -1831,7 +1991,7 @@ function decideWithdraw(id, decision) {
     const u = DB.users.find(x => x.id === w.uid);
     if (u) {
       u.balance += w.amount;
-      u.tx.unshift({ title: "উইড্রো রিফান্ড", amt: `+৳ ${w.amount}`, time: "এইমাত্র" });
+      u.tx.unshift({ title: "উইড্রো রিফান্ড", amt: `+৳ ${w.amount}`, time: "এইমাত্র", ts: Date.now(), kind: "income" });
     }
   }
   saveDB();
@@ -1847,16 +2007,17 @@ function decideDeposit(id, decision) {
     const u = DB.users.find(x => x.id === d.uid);
     if (u) {
       ensureUserFields(u);
+      const now = Date.now();
       u.balance += d.amount;
       u.spins += 1;
-      u.tx.unshift({ title: "ডিপোজিট অ্যাপ্রোভ (+1 স্পিন)", amt: `+৳ ${d.amount}`, time: "এইমাত্র" });
+      u.tx.unshift({ title: "ডিপোজিট অ্যাপ্রোভ (+1 স্পিন)", amt: `+৳ ${d.amount}`, time: "এইমাত্র", ts: now, kind: "income" });
 
       if (u.referredBy) {
         const refUser = DB.users.find(x => x.refCode === u.referredBy);
         if (refUser) {
           ensureUserFields(refUser);
           refUser.spins += 1;
-          refUser.tx.unshift({ title: "রেফার ডিপোজিট বোনাস", amt: "+1 স্পিন", time: "এইমাত্র" });
+          refUser.tx.unshift({ title: "রেফার ডিপোজিট বোনাস", amt: "+1 স্পিন", time: "এইমাত্র", ts: now, kind: "income" });
         }
       }
     }
@@ -1906,7 +2067,7 @@ function bootView(showNoticeOnLogin = false) {
     return;
   }
   document.getElementById("userSection").classList.remove("hidden");
-  ["home", "products", "slot", "team", "profile"].forEach(p => {
+  ["home", "products", "slot", "team", "profile", "history"].forEach(p => {
     document.getElementById("page-" + p).classList.toggle("hidden", p !== "home");
   });
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.nav === "home"));
