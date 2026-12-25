@@ -1399,22 +1399,29 @@ function renderAllHistory(u) {
     };
   });
 
-  const txItems = (u.tx || []).map((t, idx) => {
-    const isMinus = String(t.amt || "").trim().startsWith("-");
-    const parsedNum = Number(String(t.amt || "0").replace(/[^0-9.]/g, "")) || 0;
-    const isWdTx = /উইড্রো/i.test(t.title || "");
-    const kind = t.kind || (isWdTx ? "withdraw" : "income");
-    return {
-      id: "TX" + idx,
-      title: t.title || "লেনদেন",
-      amt: t.amt || "৳ 0",
-      numericAmt: parsedNum,
-      time: t.time || "",
-      ts: t.ts || (Date.now() - idx * 1000),
-      kind,
-      status: isMinus && !isWdTx ? "completed" : (kind === "income" ? "credited" : "logged")
-    };
-  });
+  // ডুপ্লিকেট এন্ট্রি বাদ: u.tx থেকে পুরোনো raw "উইড্রো..." ও "ডিপোজিট অ্যাপ্রোভ..." লগ আলাদা করে ফিল্টার
+  const txItems = (u.tx || [])
+    .filter(t => {
+      const title = String(t.title || "");
+      const isDuplicateWd = /^উইড্রো(\s*\(| রিকুয়েস্ট)/i.test(title);
+      const isDuplicateDep = /^ডিপোজিট অ্যাপ্রোভ/i.test(title);
+      return !isDuplicateWd && !isDuplicateDep;
+    })
+    .map((t, idx) => {
+      const isMinus = String(t.amt || "").trim().startsWith("-");
+      const parsedNum = Number(String(t.amt || "0").replace(/[^0-9.]/g, "")) || 0;
+      const kind = t.kind || (isMinus ? "plan" : "income");
+      return {
+        id: "TX" + idx,
+        title: t.title || "লেনদেন",
+        amt: t.amt || "৳ 0",
+        numericAmt: parsedNum,
+        time: t.time || "",
+        ts: t.ts || (Date.now() - idx * 1000),
+        kind,
+        status: kind === "income" ? "বোনাস/আয়" : "লেনদেন"
+      };
+    });
 
   const incomeSum = txItems
     .filter(x => x.kind === "income" && String(x.amt).trim().startsWith("+"))
@@ -1451,7 +1458,7 @@ function renderAllHistory(u) {
     const isMinus = String(item.amt || "").trim().startsWith("-");
     const st = item.kind === "deposit" || item.kind === "withdraw"
       ? statusLabelBn(item.status)
-      : { text: item.kind === "income" ? "বোনাস/আয়" : "লেনদেন", color: "var(--green)" };
+      : { text: item.status, color: "var(--green)" };
     return `
       <div class="list-item">
         <div style="min-width:0;flex:1;">
