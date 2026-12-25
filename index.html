@@ -97,6 +97,34 @@
       background: linear-gradient(180deg, rgba(7,7,11,0.15) 15%, rgba(7,7,11,0.92) 100%);
       display: flex; flex-direction: column; justify-content: flex-end; padding: 16px;
     }
+    .home-banner-box {
+      position: relative;
+      height: 150px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #131222;
+      margin-bottom: 16px;
+    }
+    .home-banner-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.72;
+      z-index: 2;
+    }
+    .home-banner-overlay {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: linear-gradient(180deg, rgba(7,7,11,0.12) 0%, rgba(7,7,11,0.82) 100%);
+    }
     .bonus-card {
       display: flex; align-items: center; justify-content: space-between;
       background: linear-gradient(135deg, rgba(34,227,154,0.12), rgba(124,58,237,0.14));
@@ -159,11 +187,31 @@
     .h-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
     .h-card {
       min-width: 220px; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 18px; overflow: hidden; flex-shrink: 0;
+      border-radius: 18px; overflow: hidden; flex-shrink: 0; cursor: pointer;
     }
     .prod-card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 20px; overflow: hidden; margin-bottom: 14px;
+    }
+    .prod-banner {
+      position: relative;
+      padding: 18px;
+      overflow: hidden;
+      background: linear-gradient(135deg,#251742,#101016);
+      min-height: 112px;
+    }
+    .prod-banner img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.42;
+      z-index: 1;
+    }
+    .prod-banner-content {
+      position: relative;
+      z-index: 2;
     }
     .prod-meta {
       display: grid; grid-template-columns: repeat(3, 1fr);
@@ -428,14 +476,17 @@
         <button class="tab-btn" onclick="openAnnouncementModal()">🔔 ঘোষণা</button>
       </div>
 
-      <div class="hero-box">
-        <svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+      <div class="home-banner-box">
+        <svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
           <rect width="420" height="150" fill="#131222"/>
           <circle cx="85" cy="75" r="46" fill="#7c3aed" opacity="0.22"/>
           <circle cx="330" cy="75" r="54" fill="#22e39a" opacity="0.14"/>
-          <text x="24" y="65" fill="#fff" font-size="22" font-weight="800">BD GARMENTS</text>
-          <text x="24" y="95" fill="#b7b9cf" font-size="13">প্রিমিয়াম পোশাক উৎপাদন ও লট শেয়ারিং</text>
         </svg>
+        <img src="./assets/banner.webp" alt="BD GARMENTS Banner" class="home-banner-img" onerror="this.style.display='none'" />
+        <div class="home-banner-overlay">
+          <div style="font-size:22px;font-weight:800;color:#fff;">BD GARMENTS</div>
+          <div style="font-size:13px;color:#d6d8ea;">প্রিমিয়াম পোশাক উৎপাদন ও লট শেয়ারিং</div>
+        </div>
       </div>
 
       <div class="card">
@@ -917,15 +968,15 @@ const DEFAULT_ANNOUNCEMENT = {
 };
 
 const PRODUCTS = [
-  { id: "VIP1", group: "স্ট্যান্ডার্ড প্রোডাক্ট", cat: "প্রিমিয়াম শার্ট লট", price: 700, daily: 140, days: 90, total: 12600 },
-  { id: "VIP2", group: "স্ট্যান্ডার্ড প্রোডাক্ট", cat: "এক্সিকিউটিভ কটন", price: 1500, daily: 312, days: 90, total: 28080 },
-  { id: "VIP3", group: "স্ট্যান্ডার্ড প্রোডাক্ট", cat: "লাক্সারি নিটওয়্যার", price: 3000, daily: 652, days: 90, total: 58680 },
-  { id: "VIP4", group: "অ্যাডভান্সড প্রোডাক্ট", cat: "প্রেসটিজ ব্লেজার লট", price: 5000, daily: 1136, days: 90, total: 102240 },
-  { id: "VIP5", group: "অ্যাডভান্সড প্রোডাক্ট", cat: "গ্র্যান্ড ডেনিম সেট", price: 10000, daily: 2380, days: 90, total: 214200 },
-  { id: "VIP6", group: "অ্যাডভান্সড প্রোডাক্ট", cat: "এক্সক্লুসিভ সিল্ক লট", price: 25000, daily: 6250, days: 90, total: 562500 },
-  { id: "VIP7", group: "প্রিমিয়াম প্রোডাক্ট", cat: "এক্সপোর্ট হ্যাট-ট্রিক লট", price: 50000, daily: 13000, days: 90, total: 1170000 },
-  { id: "VIP8", group: "প্রিমিয়াম প্রোডাক্ট", cat: "গ্লোবাল ফ্যাশন হাব", price: 100000, daily: 27000, days: 90, total: 2430000 },
-  { id: "VIP9", group: "প্রিমিয়াম প্রোডাক্ট", cat: "মেগা গার্মেন্টস মিল", price: 200000, daily: 56000, days: 90, total: 5040000 }
+  { id: "VIP1", group: "স্ট্যান্ডার্ড প্রোডাক্ট", cat: "প্রিমিয়াম শার্ট লট", price: 700, daily: 140, days: 90, total: 12600, img: "./assets/vip1.webp" },
+  { id: "VIP2", group: "স্ট্যান্ডার্ড প্রোডাক্ট", cat: "এক্সিকিউটিভ কটন", price: 1500, daily: 312, days: 90, total: 28080, img: "./assets/vip2.webp" },
+  { id: "VIP3", group: "স্ট্যান্ডার্ড প্রোডাক্ট", cat: "লাক্সারি নিটওয়্যার", price: 3000, daily: 652, days: 90, total: 58680, img: "./assets/vip3.webp" },
+  { id: "VIP4", group: "অ্যাডভান্সড প্রোডাক্ট", cat: "প্রেসটিজ ব্লেজার লট", price: 5000, daily: 1136, days: 90, total: 102240, img: "./assets/vip4.webp" },
+  { id: "VIP5", group: "অ্যাডভান্সড প্রোডাক্ট", cat: "গ্র্যান্ড ডেনিম সেট", price: 10000, daily: 2380, days: 90, total: 214200, img: "./assets/vip5.webp" },
+  { id: "VIP6", group: "অ্যাডভান্সড প্রোডাক্ট", cat: "এক্সক্লুসিভ সিল্ক লট", price: 25000, daily: 6250, days: 90, total: 562500, img: "./assets/vip6.webp" },
+  { id: "VIP7", group: "প্রিমিয়াম প্রোডাক্ট", cat: "এক্সপোর্ট হ্যাট-ট্রিক লট", price: 50000, daily: 13000, days: 90, total: 1170000, img: "./assets/vip7.webp" },
+  { id: "VIP8", group: "প্রিমিয়াম প্রোডাক্ট", cat: "গ্লোবাল ফ্যাশন হাব", price: 100000, daily: 27000, days: 90, total: 2430000, img: "./assets/vip8.webp" },
+  { id: "VIP9", group: "প্রিমিয়াম প্রোডাক্ট", cat: "মেগা গার্মেন্টস মিল", price: 200000, daily: 56000, days: 90, total: 5040000, img: "./assets/vip9.webp" }
 ];
 
 const DB_KEY = "bd_garments_db_v1";
@@ -1242,9 +1293,12 @@ function renderUserUI() {
 
   document.getElementById("homeProductsScroll").innerHTML = PRODUCTS.slice(0, 4).map(p => `
     <div class="h-card" onclick="goPage('products')">
-      <div style="padding:14px;background:linear-gradient(135deg,#1d1733,#121218);">
-        <div class="muted">${p.cat}</div>
-        <div style="font-size:19px;font-weight:800;">${p.id}</div>
+      <div style="position:relative;padding:14px;overflow:hidden;background:linear-gradient(135deg,#1d1733,#121218);">
+        <img src="${p.img}" alt="${p.id}" onerror="this.style.display='none'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.35;" />
+        <div style="position:relative;z-index:2;">
+          <div class="muted">${p.cat}</div>
+          <div style="font-size:19px;font-weight:800;">${p.id}</div>
+        </div>
       </div>
       <div style="padding:12px;display:flex;justify-content:space-between;font-size:13px;">
         <span class="green">+৳ ${p.daily}/দিন</span>
@@ -1260,11 +1314,14 @@ function renderUserUI() {
       <div class="topbar" style="margin-top:12px;"><strong>${g}</strong><span class="muted">3টি প্ল্যান</span></div>
       ${items.map(p => `
         <div class="prod-card">
-          <div style="padding:18px;background:linear-gradient(135deg,#251742,#101016);">
-            <span class="pill">${p.cat}</span>
-            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;">
-              <strong style="font-size:22px;">${p.id}</strong>
-              <span class="green" style="font-weight:800;">+৳ ${p.daily.toLocaleString()} / দিন</span>
+          <div class="prod-banner">
+            <img src="${p.img}" alt="${p.id}" onerror="this.style.display='none'" />
+            <div class="prod-banner-content">
+              <span class="pill">${p.cat}</span>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;">
+                <strong style="font-size:22px;">${p.id}</strong>
+                <span class="green" style="font-weight:800;">+৳ ${p.daily.toLocaleString()} / দিন</span>
+              </div>
             </div>
           </div>
           <div class="prod-meta">
