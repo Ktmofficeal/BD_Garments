@@ -136,6 +136,7 @@
     .balance-big { font-size: 36px; font-weight: 800; margin: 4px 0; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
     .mini-box {
       background: var(--surface-2); border: 1px solid var(--border);
       border-radius: 14px; padding: 10px 8px;
@@ -178,13 +179,11 @@
       background: var(--surface-2); padding: 12px; border-radius: 14px; text-align: center; margin: 10px 0;
     }
 
-    /* Team Commission Screenshot Cards */
+    /* Team Cards */
     .perk-card {
       background: linear-gradient(180deg, #17171f 0%, #101016 100%);
       border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 22px;
-      padding: 18px;
-      margin-bottom: 14px;
+      border-radius: 22px; padding: 18px; margin-bottom: 14px;
     }
     .perk-head { display: flex; gap: 14px; align-items: flex-start; }
     .perk-icon {
@@ -203,6 +202,60 @@
       margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.06);
     }
     .perk-big-num { font-size: 26px; font-weight: 800; color: #f5f6fa; }
+
+    /* Slot Machine */
+    .slot-shell {
+      background: linear-gradient(180deg, #1b1b24 0%, #0e0e14 100%);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 26px; padding: 16px; margin-bottom: 14px;
+    }
+    .slot-window {
+      background: #08080c; border: 2px solid #2b2b3a; border-radius: 18px;
+      padding: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin: 12px 0; text-align: center; position: relative;
+    }
+    .slot-col { display: flex; flex-direction: column; gap: 8px; }
+    .slot-cell {
+      background: #14141d; border-radius: 10px; padding: 10px 4px;
+      font-weight: 800; font-size: 15px; color: var(--muted);
+    }
+    .slot-cell.mid {
+      background: linear-gradient(135deg, rgba(124,58,237,0.35), rgba(34,227,154,0.2));
+      border: 1px solid var(--green); color: #fff; font-size: 18px;
+    }
+    .prize-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .prize-chip {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700;
+    }
+
+    /* Profile (MOJO Layout adapted to BD GARMENTS theme) */
+    .prof-wallet {
+      background: linear-gradient(135deg, #3b1d7a 0%, #1d1536 55%, #0c2b22 100%);
+      border: 1px solid rgba(124,58,237,0.45);
+      border-radius: 24px; padding: 18px; margin-bottom: 14px;
+    }
+    .quick-act {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 12px 6px; cursor: pointer;
+    }
+    .quick-act-icon {
+      width: 42px; height: 42px; border-radius: 14px; margin: 0 auto 6px;
+      background: linear-gradient(135deg, rgba(124,58,237,0.28), rgba(34,227,154,0.18));
+      display: grid; place-items: center; font-size: 20px;
+    }
+    .timer-pill {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: rgba(34,227,154,0.14); color: var(--green);
+      font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+    .live-chat-fab {
+      position: fixed; right: 16px; bottom: 84px; z-index: 70;
+      background: linear-gradient(135deg, var(--purple), #4c1d95);
+      border: 1px solid rgba(255,255,255,0.2); color: #fff;
+      border-radius: 999px; padding: 10px 14px; font-weight: 700; font-size: 13px;
+      text-decoration: none; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
 
     /* Bottom Nav */
     .bottom-nav {
@@ -401,7 +454,7 @@
         <div class="card" style="margin:0;">
           <div style="font-weight:700;">🎰 স্লট মেশিন</div>
           <div class="muted" style="margin:4px 0 10px;">সর্বোচ্চ ৳10,000</div>
-          <button class="btn-secondary" style="padding:9px;" onclick="spinSlot()">খুলুন</button>
+          <button class="btn-secondary" style="padding:9px;" onclick="goPage('slot')">খুলুন</button>
         </div>
         <div class="card" style="margin:0;">
           <div style="font-weight:700;">👥 আমন্ত্রণ</div>
@@ -438,6 +491,95 @@
         <button class="btn-secondary" style="width:auto;padding:10px 16px;" onclick="openRecharge()">↓ রিচার্জ</button>
       </div>
       <div id="productsList"></div>
+    </div>
+
+    <!-- SLOT MACHINE PAGE -->
+    <div id="page-slot" class="page hidden">
+      <div class="topbar">
+        <button class="tab-btn" onclick="goPage('home')">&lt; ফিরে যান</button>
+        <h3 style="margin:0;">স্লট মেশিন</h3>
+        <span class="badge-ok">প্রতিটি স্পিনেই পুরস্কার</span>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div class="muted">অবশিষ্ট স্পিন</div>
+        <div style="font-size:44px;font-weight:800;line-height:1.1;" id="slotSpinCount">0</div>
+      </div>
+
+      <div class="slot-shell">
+        <div style="text-align:center;">
+          <div class="muted">👑 সর্বোচ্চ পুরস্কার</div>
+          <div style="font-size:24px;font-weight:800;" class="green">৳ 10,000</div>
+        </div>
+        <div class="slot-window" id="slotWindow">
+          <div class="slot-col">
+            <div class="slot-cell">2,000</div>
+            <div class="slot-cell mid" id="reel1">10,000</div>
+            <div class="slot-cell">15</div>
+          </div>
+          <div class="slot-col">
+            <div class="slot-cell">2,000</div>
+            <div class="slot-cell mid" id="reel2">10,000</div>
+            <div class="slot-cell">15</div>
+          </div>
+          <div class="slot-col">
+            <div class="slot-cell">2,000</div>
+            <div class="slot-cell mid" id="reel3">10,000</div>
+            <div class="slot-cell">15</div>
+          </div>
+        </div>
+        <button class="btn-primary" id="slotSpinBtn" onclick="doSlotSpin()">কোনো স্পিন নেই</button>
+        <div style="text-align:center;margin-top:10px;">
+          <button class="tab-btn" onclick="openSlotHistory()">🕒 ড্র-এর ইতিহাস</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;">
+          <span class="muted">নিশ্চিত পুরস্কার</span>
+          <span class="muted">স্পিন নং 50</span>
+        </div>
+        <div style="font-size:17px;font-weight:800;margin:6px 0;" id="slotGuaranteeText">নিশ্চিত ৳ 2,000 জিততে আর 50টি স্পিন বাকি</div>
+        <div class="progress"><div id="slotProgressFill" style="width:0%;"></div></div>
+        <div class="muted" style="display:flex;justify-content:space-between;margin-top:6px;">
+          <span>0</span><span id="slotRoundText">এই রাউন্ডে 0 / 100 স্পিন</span><span>100</span>
+        </div>
+      </div>
+
+      <h3 style="margin:0 0 10px;">আরও স্পিন পান</h3>
+      <div class="perk-card" onclick="openRecharge()" style="cursor:pointer;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong>প্রতিটি ডিপোজিট</strong>
+            <div class="muted" style="margin-top:4px;">আপনার ডিপোজিট অ্যাপ্রোভ হলে আপনি 1টি স্পিন পাবেন।</div>
+          </div>
+          <div class="green" style="font-size:28px;font-weight:800;">+1</div>
+        </div>
+      </div>
+      <div class="perk-card" onclick="goPage('team')" style="cursor:pointer;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong>বন্ধুর প্রতিটি ডিপোজিট</strong>
+            <div class="muted" style="margin-top:4px;">আপনার রেফারেল লিংকে কেউ অ্যাকাউন্ট করে ডিপোজিট করলে আপনি 1টি স্পিন পাবেন।</div>
+          </div>
+          <div class="green" style="font-size:28px;font-weight:800;">+1</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="muted">উপলব্ধ পুরস্কারসমূহ</div>
+        <div style="font-size:26px;font-weight:800;margin:4px 0;">৳ 10,000</div>
+        <div class="prize-chips">
+          <span class="prize-chip">৳ 2,000</span>
+          <span class="prize-chip">৳ 1,000</span>
+          <span class="prize-chip">৳ 600</span>
+          <span class="prize-chip">৳ 300</span>
+          <span class="prize-chip">৳ 150</span>
+          <span class="prize-chip">৳ 60</span>
+          <span class="prize-chip">৳ 30</span>
+          <span class="prize-chip">৳ 15</span>
+        </div>
+      </div>
     </div>
 
     <!-- TEAM -->
@@ -481,18 +623,9 @@
             </div>
           </div>
           <div class="perk-rates">
-            <div>
-              <div class="perk-rate-val">25 %</div>
-              <div class="perk-rate-lbl">আপনার সরাসরি বন্ধু</div>
-            </div>
-            <div>
-              <div class="perk-rate-val">3 %</div>
-              <div class="perk-rate-lbl">আপনার বন্ধুদের বন্ধু</div>
-            </div>
-            <div>
-              <div class="perk-rate-val">1 %</div>
-              <div class="perk-rate-lbl">তাদের বন্ধুদের বন্ধু</div>
-            </div>
+            <div><div class="perk-rate-val">25 %</div><div class="perk-rate-lbl">আপনার সরাসরি বন্ধু</div></div>
+            <div><div class="perk-rate-val">3 %</div><div class="perk-rate-lbl">আপনার বন্ধুদের বন্ধু</div></div>
+            <div><div class="perk-rate-val">1 %</div><div class="perk-rate-lbl">তাদের বন্ধুদের বন্ধু</div></div>
           </div>
         </div>
 
@@ -505,19 +638,13 @@
                 <span class="muted">&gt;</span>
               </div>
               <div class="muted" style="margin-top:4px;line-height:1.45;">
-                যত বেশি সরাসরি বন্ধু প্ল্যান সক্রিয় করবেন, আপনার বোনাস তত বড় হবে। প্রতিটি ধাপ একবার সংগ্রহ করা যায়।
+                যত বেশি সরাসরি বন্ধু প্ল্যান সক্রিয় করবেন, আপনার বোনাস তত বড় হবে।
               </div>
             </div>
           </div>
           <div class="perk-milestones">
-            <div>
-              <div class="perk-big-num"><span class="muted" style="font-size:18px;">৳</span> 150</div>
-              <div class="perk-rate-lbl">3 জন সক্রিয় বন্ধু থেকে</div>
-            </div>
-            <div>
-              <div class="perk-big-num"><span class="muted" style="font-size:18px;">৳</span> 15,000</div>
-              <div class="perk-rate-lbl">300 জন সক্রিয় বন্ধুতে</div>
-            </div>
+            <div><div class="perk-big-num">৳ 150</div><div class="perk-rate-lbl">3 জন সক্রিয় বন্ধু থেকে</div></div>
+            <div><div class="perk-big-num">৳ 15,000</div><div class="perk-rate-lbl">300 জন সক্রিয় বন্ধুতে</div></div>
           </div>
         </div>
 
@@ -535,18 +662,12 @@
             </div>
           </div>
           <div class="perk-milestones">
-            <div>
-              <div class="perk-big-num"><span class="muted" style="font-size:18px;">৳</span> 200</div>
-              <div class="perk-rate-lbl">টিমের ৳ 200,000 বিনিয়োগ থেকে</div>
-            </div>
-            <div>
-              <div class="perk-big-num"><span class="muted" style="font-size:18px;">৳</span> 6,000</div>
-              <div class="perk-rate-lbl">সর্বোচ্চ ধাপে</div>
-            </div>
+            <div><div class="perk-big-num">৳ 200</div><div class="perk-rate-lbl">টিমের ৳ 200,000 বিনিয়োগ থেকে</div></div>
+            <div><div class="perk-big-num">৳ 6,000</div><div class="perk-rate-lbl">সর্বোচ্চ ধাপে</div></div>
           </div>
         </div>
 
-        <div class="perk-card" onclick="spinSlot()" style="cursor:pointer;">
+        <div class="perk-card" onclick="goPage('slot')" style="cursor:pointer;">
           <div class="perk-head">
             <div class="perk-icon">🎰</div>
             <div>
@@ -555,13 +676,13 @@
                 <span class="muted">↗</span>
               </div>
               <div class="muted" style="margin-top:4px;line-height:1.45;">
-                আপনার সরাসরি আমন্ত্রিত কোনো বন্ধু যখনই একটি প্ল্যান সক্রিয় করবেন, আপনি 1টি স্পিন পাবেন।
+                আপনার সরাসরি আমন্ত্রিত কোনো বন্ধু ডিপোজিট করলেই আপনি 1টি স্পিন পাবেন।
               </div>
             </div>
           </div>
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06);">
             <div class="perk-big-num">+1</div>
-            <div class="perk-rate-lbl">স্পিন • বন্ধুর প্রতিটি প্ল্যানে</div>
+            <div class="perk-rate-lbl">স্পিন • বন্ধুর প্রতিটি ডিপোজিটে</div>
           </div>
         </div>
       </div>
@@ -574,10 +695,6 @@
             <div class="mini-box"><div class="green" style="font-weight:800;">25%</div><div class="muted">লেভেল ১</div></div>
             <div class="mini-box"><div class="green" style="font-weight:800;">3%</div><div class="muted">লেভেল ২</div></div>
             <div class="mini-box"><div class="green" style="font-weight:800;">1%</div><div class="muted">লেভেল ৩</div></div>
-          </div>
-          <div class="row-2">
-            <div class="mini-box"><div class="muted">এই সপ্তাহে</div><strong id="teamWeekComm">৳ 0</strong></div>
-            <div class="mini-box"><div class="muted">এই মাস</div><strong id="teamMonthComm">৳ 0</strong></div>
           </div>
         </div>
       </div>
@@ -593,7 +710,7 @@
       <div id="team-salary" class="hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;"><strong>এজেন্ট বেতন</strong><span class="muted">0/6</span></div>
-          <div class="muted" style="margin-top:6px;">টিম বিনিয়োগ: <strong id="teamInvestSum">৳ 0</strong> / পরবর্তী লক্ষ্য ৳ 200,000</div>
+          <div class="muted" style="margin-top:6px;">টিম বিনিয়োগ: <strong>৳ 0</strong> / পরবর্তী লক্ষ্য ৳ 200,000</div>
           <div class="progress"><div style="width:4%;"></div></div>
         </div>
       </div>
@@ -603,47 +720,84 @@
       </div>
     </div>
 
-    <!-- PROFILE -->
+    <!-- PROFILE (MOJO Layout + BD GARMENTS Colors) -->
     <div id="page-profile" class="page hidden">
-      <h2 style="margin:0 0 12px;">প্রোফাইল</h2>
-      <div class="card" style="background:linear-gradient(135deg,#1d1930,#111118);">
-        <div style="display:flex;justify-content:space-between;margin-bottom:14px;">
-          <strong>🧵 BD GARMENTS</strong>
-          <span class="muted">সদস্য কার্ড</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <div style="width:44px;height:44px;border-radius:50%;background:var(--surface-3);display:grid;place-items:center;font-weight:800;" id="profAvatar">ব</div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="brand-pill" style="padding:6px 10px;">🧵 V0</div>
           <div>
-            <div style="font-weight:800;" id="profName">ব্যবহারকারী</div>
-            <div class="muted" id="profPhone">+880</div>
+            <div class="muted" style="font-size:11px;">Welcome back</div>
+            <div style="font-weight:800;font-size:16px;" id="profName">ব্যবহারকারী</div>
           </div>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="muted">ব্যালেন্স</div>
-        <div class="balance-big" id="profBalance">৳ 250</div>
-        <div class="row-2" style="margin-bottom:12px;">
-          <div class="mini-box"><div class="muted">উপলব্ধ</div><strong id="profAvail">৳ 250</strong></div>
-          <div class="mini-box"><div class="muted">ফ্রিজ</div><strong>৳ 0</strong></div>
-        </div>
-        <div class="row-2">
-          <button class="btn-primary" style="padding:12px;" onclick="openRecharge()">↓ রিচার্জ</button>
-          <button class="btn-secondary" style="padding:12px;" onclick="openWithdraw()">↑ উত্তোলন</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="pill" style="cursor:pointer;" onclick="showToast('বাংলা চালু আছে')">বাংলা</span>
+          <a href="https://t.me/+XUwiuE7Tw-0zMGI1" target="_blank" class="pill" style="text-decoration:none;color:#fff;">✈️</a>
+          <button class="pill" style="border:0;color:#fff;cursor:pointer;" onclick="openAnnouncementModal()">🔔</button>
         </div>
       </div>
 
-      <div class="list-item" onclick="openMyPlans()" style="cursor:pointer;">
-        <span>📦 আমার প্রোডাক্ট</span><span class="muted">&gt;</span>
+      <div class="list-item" style="padding:10px 14px;margin-bottom:12px;background:rgba(124,58,237,0.14);border-color:rgba(124,58,237,0.35);">
+        <span style="font-size:13px;">📢 BD GARMENTS — প্রতি ২৪ ঘণ্টায় অটো পেমেন্ট!</span>
       </div>
-      <div class="list-item" onclick="openAnnouncementModal()" style="cursor:pointer;">
-        <span>🔔 নোটিফিকেশন ও টেলিগ্রাম</span><span class="muted">&gt;</span>
+
+      <div class="prof-wallet">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div class="muted" style="color:#d6d2f2;">Main Wallet Balance</div>
+            <div class="balance-big" style="font-size:38px;" id="profBalance">৳ 250</div>
+            <div class="muted" style="color:#d6d2f2;">ID: <span id="profPhone">+880</span></div>
+          </div>
+          <div style="text-align:right;">
+            <strong style="letter-spacing:1px;">BD GARMENTS</strong>
+            <div class="muted" style="font-size:11px;color:#b8f5dc;">Premium Rewards</div>
+          </div>
+        </div>
+        <div class="row-3" style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.16);text-align:left;">
+          <div><div class="muted" style="font-size:11px;">Total Deposits</div><strong id="profDeposits">৳ 0</strong></div>
+          <div><div class="muted" style="font-size:11px;">Withdrawals</div><strong id="profWithdraws">৳ 0</strong></div>
+          <div onclick="openMyPlans()" style="cursor:pointer;"><div class="muted" style="font-size:11px;">Active Plans →</div><strong id="profActivePlans">0</strong></div>
+        </div>
       </div>
-      <div class="list-item">
-        <span>🔊 অ্যাপের শব্দ</span>
-        <input type="checkbox" id="soundToggle" checked />
+
+      <div class="row-4" style="margin-bottom:14px;">
+        <div class="quick-act" onclick="openRecharge()">
+          <div class="quick-act-icon">💳</div>
+          <div style="font-size:12px;font-weight:700;">Deposit</div>
+        </div>
+        <div class="quick-act" onclick="openWithdraw()">
+          <div class="quick-act-icon">↗️</div>
+          <div style="font-size:12px;font-weight:700;">Withdraw</div>
+        </div>
+        <div class="quick-act" onclick="openGiftModal()">
+          <div class="quick-act-icon">🎁</div>
+          <div style="font-size:12px;font-weight:700;">Gift Code</div>
+        </div>
+        <div class="quick-act" onclick="goPage('products')">
+          <div class="quick-act-icon">👑</div>
+          <div style="font-size:12px;font-weight:700;">VIP Panel</div>
+        </div>
       </div>
+
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <strong>Product Claim (২৪ ঘণ্টা টাইমার)</strong>
+          <div class="muted">সক্রিয় প্ল্যান থেকে অটো আয়</div>
+        </div>
+        <button class="btn-green" onclick="openMyPlans()">View Timers</button>
+      </div>
+
+      <div class="tabs" style="margin-bottom:12px;">
+        <button class="tab-btn active" onclick="openMyPlans()">All</button>
+        <button class="tab-btn" onclick="goPage('products')">Catalog</button>
+        <button class="tab-btn" onclick="goPage('products')">VIP</button>
+        <button class="tab-btn" onclick="openMyPlans()">History</button>
+      </div>
+
+      <div id="profileTimersList"></div>
+
       <button class="btn-danger" style="width:100%;padding:14px;margin-top:8px;" onclick="logout()">লগ আউট</button>
+      <a class="live-chat-fab" href="https://t.me/+5RCbL4kZAF4xYzk9" target="_blank">🎧 Live Chat</a>
     </div>
 
     <!-- Bottom Nav -->
@@ -671,6 +825,7 @@
       <button class="tab-btn" data-atab="deposits" onclick="switchAdminTab('deposits')">3. ডিপোজিট রিকুয়েস্ট</button>
       <button class="tab-btn" data-atab="edit" onclick="switchAdminTab('edit')">4. Edit user</button>
       <button class="tab-btn" data-atab="total" onclick="switchAdminTab('total')">5. Total member</button>
+      <button class="tab-btn" data-atab="gifts" onclick="switchAdminTab('gifts')">6. Gift Code</button>
     </div>
 
     <div id="admin-members"></div>
@@ -701,6 +856,16 @@
         <div class="balance-big green" id="adminTotalCount">0</div>
       </div>
     </div>
+    <div id="admin-gifts" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">নতুন গিফট কোড তৈরি করুন</h3>
+        <div class="field"><label>কোডের নাম</label><div class="input-row"><input id="admGiftCode" placeholder="যেমন: EID2026" /></div></div>
+        <div class="field"><label>টাকার পরিমাণ (৳)</label><div class="input-row"><input id="admGiftAmt" type="number" placeholder="যেমন: 50" /></div></div>
+        <div class="field"><label>সর্বোচ্চ ব্যবহারকারীর সংখ্যা</label><div class="input-row"><input id="admGiftLimit" type="number" value="100" /></div></div>
+        <button class="btn-primary" onclick="createGiftCode()">কোড যোগ করুন</button>
+      </div>
+      <div id="adminGiftList"></div>
+    </div>
   </section>
 
   <!-- Modal -->
@@ -716,6 +881,7 @@ const NAGAD_NUMBER = "01773170184";
 const TG_GROUP = "https://t.me/+5RCbL4kZAF4xYzk9";
 const TG_CHANNEL = "https://t.me/+XUwiuE7Tw-0zMGI1";
 const FIREBASE_DB_URL = "https://bd-garments-ebe1c-default-rtdb.firebaseio.com";
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const PRODUCTS = [
   { id: "VIP1", group: "স্ট্যান্ডার্ড প্রোডাক্ট", cat: "প্রিমিয়াম শার্ট লট", price: 700, daily: 140, days: 90, total: 12600 },
@@ -732,8 +898,12 @@ const PRODUCTS = [
 const DB_KEY = "bd_garments_db_v1";
 function loadDB() {
   const raw = localStorage.getItem(DB_KEY);
-  if (raw) return JSON.parse(raw);
-  const init = { users: [], deposits: [], withdraws: [], session: null };
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.gifts)) parsed.gifts = [];
+    return parsed;
+  }
+  const init = { users: [], deposits: [], withdraws: [], gifts: [], session: null };
   localStorage.setItem(DB_KEY, JSON.stringify(init));
   return init;
 }
@@ -748,6 +918,7 @@ async function pullFromFirebase() {
       DB.users = Array.isArray(data.users) ? data.users : DB.users;
       DB.deposits = Array.isArray(data.deposits) ? data.deposits : DB.deposits;
       DB.withdraws = Array.isArray(data.withdraws) ? data.withdraws : DB.withdraws;
+      DB.gifts = Array.isArray(data.gifts) ? data.gifts : DB.gifts;
       localStorage.setItem(DB_KEY, JSON.stringify(DB));
     }
   } catch (e) {
@@ -763,7 +934,8 @@ async function syncToFirebase() {
       body: JSON.stringify({
         users: DB.users,
         deposits: DB.deposits,
-        withdraws: DB.withdraws
+        withdraws: DB.withdraws,
+        gifts: DB.gifts
       })
     });
   } catch (e) {
@@ -778,7 +950,6 @@ function saveDB() {
 
 let hideBalance = false;
 let selectedRechargeAmount = 700;
-let selectedMethod = "nagad";
 let editingUserId = null;
 
 function showToast(msg) {
@@ -804,6 +975,47 @@ function genRefCode() {
 function currentUser() {
   if (!DB.session || DB.session.role !== "user") return null;
   return DB.users.find(u => u.id === DB.session.uid) || null;
+}
+
+function ensureUserFields(u) {
+  if (!u) return;
+  if (typeof u.spins !== "number") u.spins = 0;
+  if (typeof u.spinsDone !== "number") u.spinsDone = 0;
+  if (!Array.isArray(u.spinHistory)) u.spinHistory = [];
+  if (!Array.isArray(u.redeemedGifts)) u.redeemedGifts = [];
+  if (!Array.isArray(u.plans)) u.plans = [];
+  if (!Array.isArray(u.tx)) u.tx = [];
+}
+
+function processAutoPayouts(u) {
+  if (!u || !Array.isArray(u.plans)) return;
+  const now = Date.now();
+  let changed = false;
+  u.plans.forEach(p => {
+    if (!p.nextPayout) p.nextPayout = (p.boughtAt || now) + DAY_MS;
+    while (now >= p.nextPayout) {
+      u.balance += p.daily;
+      u.todayIncome += p.daily;
+      u.totalIncome += p.daily;
+      u.tx.unshift({
+        title: `${p.id} ২৪ ঘণ্টা অটো আয়`,
+        amt: `+৳ ${p.daily}`,
+        time: new Date().toLocaleTimeString("bn-BD")
+      });
+      p.nextPayout += DAY_MS;
+      changed = true;
+    }
+  });
+  if (changed) saveDB();
+}
+
+function fmtCountdown(ms) {
+  if (ms <= 0) return "00:00:00";
+  const s = Math.floor(ms / 1000);
+  const hh = String(Math.floor(s / 3600)).padStart(2, "0");
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
 }
 
 function togglePass(id) {
@@ -840,6 +1052,10 @@ function handleRegister() {
     todayIncome: 0,
     totalIncome: 250,
     teamCommission: 0,
+    spins: 0,
+    spinsDone: 0,
+    spinHistory: [],
+    redeemedGifts: [],
     refCode,
     refLink: `${location.origin}${location.pathname}?ref=${refCode}`,
     referredBy: refBy || null,
@@ -905,8 +1121,9 @@ function openAnnouncementModal() {
     <h2 style="margin:4px 0 12px;">ঘোষণা</h2>
     <div class="muted" style="line-height:1.7;margin-bottom:16px;">
       🎉 <strong>BD GARMENTS</strong>-এ আপনাকে স্বাগতম!<br>
-      🎁 সাইন-আপ বোনাস: রেজিস্ট্রেশনের সাথে সাথে ৳২৫০!<br>
-      💎 রেফার কমিশন: লেভেল ১ ২৫%, লেভেল ২ ৩%, লেভেল ৩ ১%।<br>
+      🎁 সাইন-আপ বোনাস: ৳২৫০!<br>
+      🎰 ডিপোজিট ও রেফার ডিপোজিটে +1 ফ্রি স্পিন!<br>
+      ⏱️ প্রোডাক্ট কিনলেই ২৪ ঘণ্টার অটো পেমেন্ট টাইমার!<br>
       💰 সর্বনিম্ন রিচার্জ: ৳ ৭০০ (নগদ: ${NAGAD_NUMBER})।
     </div>
     <a href="${TG_CHANNEL}" target="_blank" style="display:block;text-decoration:none;margin-bottom:10px;">
@@ -925,7 +1142,7 @@ function closeModal() {
 }
 
 function goPage(name) {
-  ["home", "products", "team", "profile"].forEach(p => {
+  ["home", "products", "slot", "team", "profile"].forEach(p => {
     document.getElementById("page-" + p).classList.toggle("hidden", p !== name);
   });
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.nav === name));
@@ -951,7 +1168,12 @@ function fmtMoney(n) {
 function renderUserUI() {
   const u = currentUser();
   if (!u) return;
+  ensureUserFields(u);
+  processAutoPayouts(u);
+
   const dailySum = u.plans.reduce((s, p) => s + p.daily, 0);
+  const myDepSum = DB.deposits.filter(d => d.uid === u.id && d.status === "approved").reduce((s, d) => s + d.amount, 0);
+  const myWdSum = DB.withdraws.filter(w => w.uid === u.id && w.status === "approved").reduce((s, w) => s + w.amount, 0);
 
   document.getElementById("homeUserInfo").textContent = `${u.name} (${u.phone})`;
   document.getElementById("homeBalance").textContent = fmtMoney(u.balance);
@@ -960,6 +1182,17 @@ function renderUserUI() {
   document.getElementById("homeTotalIncome").textContent = u.totalIncome;
   document.getElementById("prodBalance").textContent = fmtMoney(u.balance);
   document.getElementById("myPlanCount").textContent = u.plans.length;
+
+  // Slot UI
+  document.getElementById("slotSpinCount").textContent = u.spins;
+  const spinBtn = document.getElementById("slotSpinBtn");
+  spinBtn.textContent = u.spins > 0 ? "স্পিন করুন" : "কোনো স্পিন নেই";
+  spinBtn.disabled = u.spins <= 0;
+  const round = u.spinsDone % 100;
+  const rem = Math.max(0, 50 - (u.spinsDone % 50));
+  document.getElementById("slotRoundText").textContent = `এই রাউন্ডে ${round} / 100 স্পিন`;
+  document.getElementById("slotProgressFill").style.width = `${round}%`;
+  document.getElementById("slotGuaranteeText").textContent = `নিশ্চিত ৳ 2,000 জিততে আর ${rem === 0 ? 50 : rem}টি স্পিন বাকি`;
 
   document.getElementById("homeProductsScroll").innerHTML = PRODUCTS.slice(0, 4).map(p => `
     <div class="h-card" onclick="goPage('products')">
@@ -1009,23 +1242,95 @@ function renderUserUI() {
     </div>
   `).join("");
 
+  // Team
   document.getElementById("myRefCode").textContent = u.refCode;
   document.getElementById("myRefLink").value = u.refLink;
   document.getElementById("teamCommission").textContent = "৳ " + (u.teamCommission || 0).toLocaleString();
-  document.getElementById("teamWeekComm").textContent = "৳ " + (u.teamCommission || 0).toLocaleString();
-  document.getElementById("teamMonthComm").textContent = "৳ " + (u.teamCommission || 0).toLocaleString();
-
   const refs = DB.users.filter(x => x.referredBy === u.refCode);
   document.getElementById("activeRefCount").textContent = refs.length;
   document.getElementById("teamMembersList").innerHTML = refs.length
     ? refs.map(r => `<div class="list-item"><span>${r.name}</span><span class="muted">${r.phone}</span></div>`).join("")
     : `<div class="muted">এখনও কোনো রেফারেল সদস্য যুক্ত হয়নি।</div>`;
 
-  document.getElementById("profAvatar").textContent = u.name.slice(0, 1);
+  // Profile
   document.getElementById("profName").textContent = u.name;
   document.getElementById("profPhone").textContent = "+880 " + u.phone;
   document.getElementById("profBalance").textContent = fmtMoney(u.balance);
-  document.getElementById("profAvail").textContent = fmtMoney(u.balance);
+  document.getElementById("profDeposits").textContent = "৳ " + myDepSum.toLocaleString();
+  document.getElementById("profWithdraws").textContent = "৳ " + myWdSum.toLocaleString();
+  document.getElementById("profActivePlans").textContent = u.plans.length;
+  updateTimersDOM();
+}
+
+function updateTimersDOM() {
+  const u = currentUser();
+  if (!u) return;
+  const now = Date.now();
+  const el = document.getElementById("profileTimersList");
+  if (!el) return;
+  if (!u.plans.length) {
+    el.innerHTML = `<div class="card muted">কোনো সক্রিয় প্ল্যান নেই। প্রোডাক্ট কিনলে ২৪ ঘণ্টার লাইভ টাইমার এখানে দেখাবে।</div>`;
+    return;
+  }
+  el.innerHTML = u.plans.map(p => {
+    const left = (p.nextPayout || (p.boughtAt + DAY_MS)) - now;
+    return `
+      <div class="list-item">
+        <div>
+          <strong>${p.id}</strong>
+          <div class="muted">দৈনিক অটো আয়: +৳ ${p.daily}</div>
+        </div>
+        <span class="timer-pill">⏱ ${fmtCountdown(left)}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+setInterval(() => {
+  const u = currentUser();
+  if (u && DB.session?.role === "user") {
+    processAutoPayouts(u);
+    updateTimersDOM();
+  }
+}, 1000);
+
+function doSlotSpin() {
+  const u = currentUser();
+  if (!u) return;
+  ensureUserFields(u);
+  if (u.spins <= 0) return showToast("আপনার কোনো স্পিন নেই!");
+
+  u.spins -= 1;
+  u.spinsDone += 1;
+
+  const prizes = [15, 30, 60, 150, 300, 600, 1000, 2000];
+  let win = (u.spinsDone % 50 === 0) ? 2000 : prizes[Math.floor(Math.random() * 4)];
+
+  u.balance += win;
+  u.todayIncome += win;
+  u.totalIncome += win;
+  u.spinHistory.unshift({ win, time: new Date().toLocaleTimeString("bn-BD") });
+  u.tx.unshift({ title: "স্লট মেশিন পুরস্কার", amt: `+৳ ${win}`, time: "এইমাত্র" });
+
+  document.getElementById("reel1").textContent = win.toLocaleString();
+  document.getElementById("reel2").textContent = win.toLocaleString();
+  document.getElementById("reel3").textContent = win.toLocaleString();
+
+  saveDB();
+  showToast(`অভিনন্দন! স্লট থেকে ৳ ${win} জিতেছেন!`);
+  renderUserUI();
+}
+
+function openSlotHistory() {
+  const u = currentUser();
+  ensureUserFields(u);
+  const box = document.getElementById("modalContent");
+  box.innerHTML = `
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h3 style="margin-top:0;">ড্র-এর ইতিহাস</h3>
+    ${u.spinHistory.length ? u.spinHistory.map(h => `<div class="list-item"><span>${h.time}</span><strong class="green">+৳ ${h.win}</strong></div>`).join("") : `<div class="muted">এখনও কোনো স্পিন করা হয়নি।</div>`}
+  `;
+  document.getElementById("modalBackdrop").classList.remove("hidden");
 }
 
 function distributeReferralCommission(buyer, price) {
@@ -1040,11 +1345,7 @@ function distributeReferralCommission(buyer, price) {
       upline.balance += bonus;
       upline.teamCommission = (upline.teamCommission || 0) + bonus;
       upline.totalIncome += bonus;
-      upline.tx.unshift({
-        title: `টিম কমিশন (লেভেল ${lvl + 1})`,
-        amt: `+৳ ${bonus}`,
-        time: "এইমাত্র"
-      });
+      upline.tx.unshift({ title: `টিম কমিশন (লেভেল ${lvl + 1})`, amt: `+৳ ${bonus}`, time: "এইমাত্র" });
     }
     refCode = upline.referredBy;
   }
@@ -1056,22 +1357,27 @@ function buyPlan(id) {
   if (!u || !p) return;
   if (u.balance < p.price) return showToast("ব্যালেন্স কম! আগে রিচার্জ করুন।");
   const isFirstPlan = u.plans.length === 0;
+  const now = Date.now();
   u.balance -= p.price;
-  u.plans.push({ id: p.id, daily: p.daily, boughtAt: Date.now() });
+  u.plans.push({ id: p.id, daily: p.daily, boughtAt: now, nextPayout: now + DAY_MS });
   u.tx.unshift({ title: `${p.id} কেনা হয়েছে`, amt: `-৳ ${p.price.toLocaleString()}`, time: "এইমাত্র" });
   if (isFirstPlan) distributeReferralCommission(u, p.price);
   saveDB();
-  showToast(`${p.id} সক্রিয় হয়েছে!`);
+  showToast(`${p.id} সক্রিয় হয়েছে! ২৪ ঘণ্টার টাইমার শুরু।`);
   renderUserUI();
 }
 
 function openMyPlans() {
   const u = currentUser();
+  const now = Date.now();
   const box = document.getElementById("modalContent");
   box.innerHTML = `
     <button class="close-x" onclick="closeModal()">✕</button>
     <h3 style="margin-top:0;">আমার প্ল্যান (${u.plans.length})</h3>
-    ${u.plans.length ? u.plans.map(p => `<div class="list-item"><span>${p.id}</span><span class="green">+৳ ${p.daily}/দিন</span></div>`).join("") : `<div class="muted">কোনো সক্রিয় প্ল্যান নেই।</div>`}
+    ${u.plans.length ? u.plans.map(p => {
+      const left = (p.nextPayout || (p.boughtAt + DAY_MS)) - now;
+      return `<div class="list-item"><div><strong>${p.id}</strong><div class="muted">+৳ ${p.daily}/২৪ ঘণ্টা</div></div><span class="timer-pill">⏱ ${fmtCountdown(left)}</span></div>`;
+    }).join("") : `<div class="muted">কোনো সক্রিয় প্ল্যান নেই।</div>`}
   `;
   document.getElementById("modalBackdrop").classList.remove("hidden");
 }
@@ -1091,25 +1397,12 @@ function dailyCheckIn() {
   renderUserUI();
 }
 
-function spinSlot() {
-  const u = currentUser();
-  const prizes = [0, 5, 10, 20, 50];
-  const win = prizes[Math.floor(Math.random() * prizes.length)];
-  u.balance += win;
-  u.todayIncome += win;
-  u.totalIncome += win;
-  u.tx.unshift({ title: "স্লট মেশিন", amt: `+৳ ${win}`, time: "এইমাত্র" });
-  saveDB();
-  showToast(win ? `অভিনন্দন! +৳${win} জিতেছেন` : "এবার কোনো পুরস্কার আসেনি");
-  renderUserUI();
-}
-
 function openGiftModal() {
   const box = document.getElementById("modalContent");
   box.innerHTML = `
     <button class="close-x" onclick="closeModal()">✕</button>
     <h3 style="margin-top:0;">গিফট কোড</h3>
-    <div class="input-row" style="margin-bottom:12px;"><input id="giftCodeInput" placeholder="কোড লিখুন (যেমন: BD2026)" /></div>
+    <div class="input-row" style="margin-bottom:12px;"><input id="giftCodeInput" placeholder="কোড লিখুন" /></div>
     <button class="btn-primary" onclick="redeemGift()">রিডিম করুন</button>
   `;
   document.getElementById("modalBackdrop").classList.remove("hidden");
@@ -1117,20 +1410,26 @@ function openGiftModal() {
 
 function redeemGift() {
   const code = document.getElementById("giftCodeInput").value.trim().toUpperCase();
-  if (code !== "BD2026") return showToast("ভুল গিফট কোড");
   const u = currentUser();
-  u.balance += 20;
-  u.totalIncome += 20;
-  u.tx.unshift({ title: "গিফট কোড", amt: "+৳ 20", time: "এইমাত্র" });
+  ensureUserFields(u);
+  const g = (DB.gifts || []).find(x => x.code.toUpperCase() === code);
+  if (!g) return showToast("ভুল বা মেয়াদোত্তীর্ণ গিফট কোড");
+  if (u.redeemedGifts.includes(code)) return showToast("আপনি এই কোড আগেই ব্যবহার করেছেন!");
+  if (g.used >= g.limit) return showToast("এই কোডের ব্যবহারের সীমা শেষ!");
+
+  g.used = (g.used || 0) + 1;
+  u.redeemedGifts.push(code);
+  u.balance += g.amount;
+  u.totalIncome += g.amount;
+  u.tx.unshift({ title: `গিফট কোড (${code})`, amt: `+৳ ${g.amount}`, time: "এইমাত্র" });
   saveDB();
-  showToast("৳20 গিফট বোনাস যুক্ত হয়েছে!");
+  showToast(`৳${g.amount} গিফট বোনাস যুক্ত হয়েছে!`);
   closeModal();
 }
 
 function openRecharge() {
   const u = currentUser();
   selectedRechargeAmount = 700;
-  selectedMethod = "nagad";
   const box = document.getElementById("modalContent");
   box.innerHTML = `
     <button class="close-x" onclick="closeModal()">✕</button>
@@ -1142,8 +1441,7 @@ function openRecharge() {
     <div class="row-3" style="margin-bottom:14px;">
       ${[700,1500,3000,5000,10000,25000].map(a => `<button class="tab-btn" onclick="setRecAmt(${a})">${a.toLocaleString()}</button>`).join("")}
     </div>
-    <div class="muted" style="margin-bottom:8px;">আপনার পেমেন্ট মাধ্যম বেছে নিন</div>
-    <div class="pay-opt active" id="optNagad" onclick="pickMethod('nagad')">
+    <div class="pay-opt active">
       <div><strong>Nagad</strong><div class="muted">নম্বর: ${NAGAD_NUMBER} <button type="button" onclick="event.stopPropagation();copyText('${NAGAD_NUMBER}')" class="pill" style="border:0;color:#fff;cursor:pointer;">কপি</button></div></div>
       <span class="badge-ok">সক্রিয়</span>
     </div>
@@ -1160,12 +1458,6 @@ function openRecharge() {
 function setRecAmt(v) {
   selectedRechargeAmount = Math.max(700, Number(v) || 700);
   document.getElementById("recAmtDisplay").textContent = "৳ " + selectedRechargeAmount.toLocaleString("en-US");
-}
-
-function pickMethod(m) {
-  if (m !== "nagad") return;
-  selectedMethod = m;
-  document.getElementById("optNagad").classList.add("active");
 }
 
 function submitDeposit() {
@@ -1229,7 +1521,7 @@ function submitWithdraw() {
 
 /* ADMIN */
 function switchAdminTab(tab) {
-  ["members", "withdraws", "deposits", "edit", "total"].forEach(t => {
+  ["members", "withdraws", "deposits", "edit", "total", "gifts"].forEach(t => {
     document.getElementById("admin-" + t).classList.toggle("hidden", t !== tab);
   });
   document.querySelectorAll("#adminSection .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
@@ -1243,7 +1535,7 @@ function renderAdmin() {
     ? DB.users.map(u => `
         <div class="card">
           <div><strong>${u.name}</strong> <span class="pill">${u.id}</span></div>
-          <div class="muted">নম্বর: ${u.phone} | পাসওয়ার্ড: <strong>${u.pass}</strong></div>
+          <div class="muted">নম্বর: ${u.phone} | পাসওয়ার্ড: <strong>${u.pass}</strong> | স্পিন: ${u.spins || 0}</div>
           <div class="green" style="margin-top:4px;">ব্যালেন্স: ৳ ${u.balance}</div>
         </div>
       `).join("")
@@ -1278,6 +1570,40 @@ function renderAdmin() {
         </div>
       `).join("")
     : `<div class="card muted">কোনো ডিপোজিট রিকুয়েস্ট নেই।</div>`;
+
+  document.getElementById("adminGiftList").innerHTML = (DB.gifts || []).length
+    ? DB.gifts.map((g, i) => `
+        <div class="list-item">
+          <div>
+            <strong>${g.code}</strong>
+            <div class="muted">৳ ${g.amount} • ব্যবহার: ${g.used || 0}/${g.limit}</div>
+          </div>
+          <button class="btn-danger" onclick="deleteGiftCode(${i})">ডিলিট</button>
+        </div>
+      `).join("")
+    : `<div class="card muted">কোনো গিফট কোড তৈরি করা হয়নি।</div>`;
+}
+
+function createGiftCode() {
+  const code = document.getElementById("admGiftCode").value.trim().toUpperCase();
+  const amount = Number(document.getElementById("admGiftAmt").value);
+  const limit = Number(document.getElementById("admGiftLimit").value) || 100;
+  if (!code || !amount || amount <= 0) return showToast("সঠিক কোড ও টাকার পরিমাণ দিন");
+  if (!Array.isArray(DB.gifts)) DB.gifts = [];
+  if (DB.gifts.some(g => g.code === code)) return showToast("এই কোডটি আগে থেকেই আছে");
+  DB.gifts.unshift({ code, amount, limit, used: 0 });
+  document.getElementById("admGiftCode").value = "";
+  document.getElementById("admGiftAmt").value = "";
+  saveDB();
+  renderAdmin();
+  showToast(`গিফট কোড ${code} তৈরি হয়েছে!`);
+}
+
+function deleteGiftCode(idx) {
+  DB.gifts.splice(idx, 1);
+  saveDB();
+  renderAdmin();
+  showToast("গিফট কোড ডিলিট হয়েছে");
 }
 
 function decideWithdraw(id, decision) {
@@ -1303,13 +1629,24 @@ function decideDeposit(id, decision) {
   if (decision === "approved") {
     const u = DB.users.find(x => x.id === d.uid);
     if (u) {
+      ensureUserFields(u);
       u.balance += d.amount;
-      u.tx.unshift({ title: "ডিপোজিট অ্যাপ্রোভ", amt: `+৳ ${d.amount}`, time: "এইমাত্র" });
+      u.spins += 1; // ডিপোজিটে +1 স্পিন
+      u.tx.unshift({ title: "ডিপোজিট অ্যাপ্রোভ (+1 স্পিন)", amt: `+৳ ${d.amount}`, time: "এইমাত্র" });
+
+      if (u.referredBy) {
+        const refUser = DB.users.find(x => x.refCode === u.referredBy);
+        if (refUser) {
+          ensureUserFields(refUser);
+          refUser.spins += 1; // রেফার ডিপোজিটে +1 স্পিন
+          refUser.tx.unshift({ title: "রেফার ডিপোজিট বোনাস", amt: "+1 স্পিন", time: "এইমাত্র" });
+        }
+      }
     }
   }
   saveDB();
   renderAdmin();
-  showToast(decision === "approved" ? "ডিপোজিট অ্যাপ্রোভ হয়েছে" : "ডিপোজিট রিজেক্ট হয়েছে");
+  showToast(decision === "approved" ? "ডিপোজিট অ্যাপ্রোভ ও স্পিন যোগ হয়েছে" : "ডিপোজিট রিজেক্ট হয়েছে");
 }
 
 function searchUserAdmin() {
