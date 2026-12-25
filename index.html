@@ -52,6 +52,16 @@
       gap: 14px;
       padding: 24px;
     }
+    .splash-logo {
+      width: 116px;
+      height: 116px;
+      border-radius: 28px;
+      object-fit: cover;
+      border: 2px solid rgba(34, 227, 154, 0.45);
+      box-shadow: 0 12px 32px rgba(124, 58, 237, 0.42);
+      background: var(--surface);
+      margin-bottom: 4px;
+    }
     .spinner {
       width: 44px; height: 44px;
       border-radius: 50%;
@@ -405,6 +415,7 @@
 <div class="app">
   <!-- Splash 1% - 100% -->
   <div id="splash">
+    <img src="./assets/logo.webp" alt="BD GARMENTS Logo" class="splash-logo" onerror="this.style.display='none'" />
     <div class="spinner"></div>
     <div style="font-size:22px;font-weight:800;letter-spacing:1px;">BD GARMENTS</div>
     <div class="splash-bar-wrap">
