@@ -1023,10 +1023,12 @@ const TG_GROUP = "https://t.me/+5RCbL4kZAF4xYzk9";
 const TG_CHANNEL = "https://t.me/+XUwiuE7Tw-0zMGI1";
 const FIREBASE_DB_URL = "https://bd-garments-ebe1c-default-rtdb.firebaseio.com";
 const DAY_MS = 24 * 60 * 60 * 1000;
+const WITHDRAW_MIN = 400;
+const WITHDRAW_FEE_RATE = 0.10;
 
 const DEFAULT_ANNOUNCEMENT = {
   title: "ঘোষণা",
-  body: "🎉 BD GARMENTS-এ আপনাকে স্বাগতম!\n🎁 সাইন-আপ বোনাস: ৳২৫০!\n🎰 ডিপোজিট ও রেফার ডিপোজিটে +1 ফ্রি স্পিন (সর্বোচ্চ ৳৫০)!\n⏱️ প্রোডাক্ট কিনলেই ২৪ ঘণ্টার অটো পেমেন্ট টাইমার!\n💰 সর্বনিম্ন রিচার্জ: ৳ ৭০০ (নগদ: 01773170184)।"
+  body: "🎉 BD GARMENTS-এ আপনাকে স্বাগতম!\n🎁 সাইন-আপ বোনাস: ৳২৫০!\n🎰 ডিপোজিট ও রেফার ডিপোজিটে +1 ফ্রি স্পিন (সর্বোচ্চ ৳৫০)!\n⏱️ প্রোডাক্ট কিনলেই ২৪ ঘণ্টার অটো পেমেন্ট টাইমার!\n💰 সর্বনিম্ন রিচার্জ: ৳ ৭০০ (নগদ: 01773170184)।\n💸 সর্বনিম্ন উত্তোলন: ৳ ৪০০ (চার্জ ১০%)।"
 };
 
 const PRODUCTS = [
@@ -1665,24 +1667,41 @@ function openWithdraw() {
   box.innerHTML = `
     <button class="close-x" onclick="closeModal()">✕</button>
     <h3 style="margin-top:0;">উত্তোলন (Withdraw)</h3>
-    <div class="muted" style="margin-bottom:10px;">ব্যালেন্স: ৳ ${u.balance}</div>
-    <div class="field"><label>পরিমাণ (৳)</label><div class="input-row"><input id="wdAmt" type="number" placeholder="যেমন: 500" /></div></div>
+    <div class="muted" style="margin-bottom:10px;">ব্যালেন্স: ৳ ${u.balance} • সর্বনিম্ন: ৳ ${WITHDRAW_MIN} • চার্জ: 10%</div>
+    <div class="field"><label>পরিমাণ (৳)</label><div class="input-row"><input id="wdAmt" type="number" min="${WITHDRAW_MIN}" placeholder="যেমন: 500" oninput="updateWithdrawPreview()" /></div></div>
     <div class="field"><label>নগদ / ওয়ালেট নম্বর</label><div class="input-row"><input id="wdWallet" placeholder="01XXXXXXXXX" /></div></div>
+    <div class="card" style="padding:12px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;"><span class="muted">উত্তোলন চার্জ (10%)</span><strong class="danger" id="wdFeePreview">৳ 0</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;"><span class="muted">হাতে পাবেন</span><strong class="green" id="wdNetPreview">৳ 0</strong></div>
+    </div>
     <button class="btn-primary" onclick="submitWithdraw()">উত্তোলন করুন</button>
   `;
   document.getElementById("modalBackdrop").classList.remove("hidden");
+}
+
+function updateWithdrawPreview() {
+  const amt = Number(document.getElementById("wdAmt")?.value) || 0;
+  const fee = Math.round(amt * WITHDRAW_FEE_RATE);
+  const net = Math.max(0, amt - fee);
+  const feeEl = document.getElementById("wdFeePreview");
+  const netEl = document.getElementById("wdNetPreview");
+  if (feeEl) feeEl.textContent = "৳ " + fee;
+  if (netEl) netEl.textContent = "৳ " + net;
 }
 
 function submitWithdraw() {
   const u = currentUser();
   const amt = Number(document.getElementById("wdAmt").value);
   const wallet = document.getElementById("wdWallet").value.trim();
-  if (!amt || amt <= 0) return showToast("সঠিক পরিমাণ দিন");
+  if (!amt || amt < WITHDRAW_MIN) return showToast(`সর্বনিম্ন উত্তোলন ৳ ${WITHDRAW_MIN}`);
   if (u.balance < amt) return showToast("পর্যাপ্ত ব্যালেন্স নেই");
   if (!wallet) return showToast("নম্বর দিন");
 
+  const fee = Math.round(amt * WITHDRAW_FEE_RATE);
+  const netAmount = amt - fee;
+
   u.balance -= amt;
-  u.tx.unshift({ title: "উইড্রো রিকুয়েস্ট", amt: `-৳ ${amt}`, time: "পেন্ডিং" });
+  u.tx.unshift({ title: `উইড্রো (চার্জ 10%: ৳${fee})`, amt: `-৳ ${amt}`, time: "পেন্ডিং" });
 
   DB.withdraws.unshift({
     id: "W" + Date.now().toString().slice(-5),
@@ -1691,11 +1710,14 @@ function submitWithdraw() {
     phone: u.phone,
     wallet,
     amount: amt,
+    fee,
+    netAmount,
     status: "pending"
   });
   saveDB();
-  showToast("টাকা কেটে নেওয়া হয়েছে, রিকুয়েস্ট পাঠানো হয়েছে!");
+  showToast(`৳${amt} কেটে নেওয়া হয়েছে (চার্জ ৳${fee}, পাবেন ৳${netAmount})!`);
   closeModal();
+  renderUserUI();
 }
 
 /* ADMIN */
@@ -1721,10 +1743,13 @@ function renderAdmin() {
     : `<div class="card muted">কোনো মেম্বার নেই।</div>`;
 
   document.getElementById("admin-withdraws").innerHTML = DB.withdraws.length
-    ? DB.withdraws.map(w => `
+    ? DB.withdraws.map(w => {
+        const fee = w.fee ?? Math.round(w.amount * WITHDRAW_FEE_RATE);
+        const net = w.netAmount ?? (w.amount - fee);
+        return `
         <div class="card">
           <div style="display:flex;justify-content:space-between;"><strong>${w.name} (${w.phone})</strong><span class="pill">${w.status}</span></div>
-          <div class="muted">ওয়ালেট: ${w.wallet} | পরিমাণ: <strong>৳ ${w.amount}</strong></div>
+          <div class="muted">ওয়ালেট: ${w.wallet} | মোট: <strong>৳ ${w.amount}</strong> | চার্জ (10%): <strong class="danger">৳ ${fee}</strong> | পাবেন: <strong class="green">৳ ${net}</strong></div>
           ${w.status === "pending" ? `
             <div class="row-2" style="margin-top:10px;">
               <button class="btn-green" onclick="decideWithdraw('${w.id}','approved')">অ্যাপ্রোভ</button>
@@ -1732,7 +1757,8 @@ function renderAdmin() {
             </div>
           ` : ""}
         </div>
-      `).join("")
+      `;
+      }).join("")
     : `<div class="card muted">কোনো উইড্রো রিকুয়েস্ট নেই।</div>`;
 
   document.getElementById("admin-deposits").innerHTML = DB.deposits.length
