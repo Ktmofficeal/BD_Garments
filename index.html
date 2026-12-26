@@ -256,7 +256,6 @@
       background: var(--surface-2); margin-bottom: 10px; cursor: pointer;
     }
     .pay-opt.active { border-color: #60a5fa; box-shadow: 0 0 0 1px #60a5fa; }
-    .pay-opt.disabled { opacity: 0.6; cursor: not-allowed; }
     .code-box {
       font-size: 26px; font-weight: 800; letter-spacing: 3px;
       background: var(--surface-2); padding: 12px; border-radius: 14px; text-align: center; margin: 10px 0;
@@ -583,8 +582,8 @@
           <button class="btn-secondary" style="padding:9px;" onclick="dailyCheckIn()">চেক-ইন</button>
         </div>
         <div class="card" style="margin:0;">
-          <div style="font-weight:700;">🎰 স্লট মেশিন</div>
-          <div class="muted" style="margin:4px 0 10px;">সর্বোচ্চ ৳50</div>
+          <div style="font-weight:700;">🎰 ভাগ্য ক্ষনি</div>
+          <div class="muted" style="margin:4px 0 10px;">সর্বোচ্চ পুরস্কার ৳3000</div>
           <button class="btn-secondary" style="padding:9px;" onclick="goPage('slot')">খুলুন</button>
         </div>
         <div class="card" style="margin:0;">
@@ -624,11 +623,11 @@
       <div id="productsList"></div>
     </div>
 
-    <!-- SLOT MACHINE PAGE (Max ৳50) -->
+    <!-- SLOT / BAGGYA KHONI PAGE -->
     <div id="page-slot" class="page hidden">
       <div class="topbar">
         <button class="tab-btn" onclick="goPage('home')">&lt; ফিরে যান</button>
-        <h3 style="margin:0;">স্লট মেশিন</h3>
+        <h3 style="margin:0;">ভাগ্য ক্ষনি</h3>
         <span class="badge-ok">প্রতিটি স্পিনেই পুরস্কার</span>
       </div>
 
@@ -640,22 +639,22 @@
       <div class="slot-shell">
         <div style="text-align:center;">
           <div class="muted">👑 সর্বোচ্চ পুরস্কার</div>
-          <div style="font-size:24px;font-weight:800;" class="green">৳ 50</div>
+          <div style="font-size:24px;font-weight:800;" class="green">৳ 3000</div>
         </div>
         <div class="slot-window" id="slotWindow">
           <div class="slot-col">
             <div class="slot-cell">30</div>
-            <div class="slot-cell mid" id="reel1">50</div>
+            <div class="slot-cell mid" id="reel1">40</div>
             <div class="slot-cell">10</div>
           </div>
           <div class="slot-col">
             <div class="slot-cell">30</div>
-            <div class="slot-cell mid" id="reel2">50</div>
+            <div class="slot-cell mid" id="reel2">40</div>
             <div class="slot-cell">10</div>
           </div>
           <div class="slot-col">
             <div class="slot-cell">30</div>
-            <div class="slot-cell mid" id="reel3">50</div>
+            <div class="slot-cell mid" id="reel3">40</div>
             <div class="slot-cell">10</div>
           </div>
         </div>
@@ -670,7 +669,7 @@
           <span class="muted">নিশ্চিত পুরস্কার</span>
           <span class="muted">স্পিন নং 50</span>
         </div>
-        <div style="font-size:17px;font-weight:800;margin:6px 0;" id="slotGuaranteeText">নিশ্চিত ৳ 50 জিততে আর 50টি স্পিন বাকি</div>
+        <div style="font-size:17px;font-weight:800;margin:6px 0;" id="slotGuaranteeText">নিশ্চিত ৳ 40 জিততে আর 50টি স্পিন বাকি</div>
         <div class="progress"><div id="slotProgressFill" style="width:0%;"></div></div>
         <div class="muted" style="display:flex;justify-content:space-between;margin-top:6px;">
           <span>0</span><span id="slotRoundText">এই রাউন্ডে 0 / 100 স্পিন</span><span>100</span>
@@ -699,9 +698,10 @@
 
       <div class="card">
         <div class="muted">উপলব্ধ পুরস্কারসমূহ</div>
-        <div style="font-size:26px;font-weight:800;margin:4px 0;">৳ 50</div>
+        <div style="font-size:26px;font-weight:800;margin:4px 0;">৳ 3000</div>
         <div class="prize-chips">
-          <span class="prize-chip">৳ 50</span>
+          <span class="prize-chip">৳ 3000</span>
+          <span class="prize-chip">৳ 40</span>
           <span class="prize-chip">৳ 30</span>
           <span class="prize-chip">৳ 20</span>
           <span class="prize-chip">৳ 15</span>
@@ -1053,16 +1053,18 @@
 const ADMIN_EMAIL = "mrajuan203@gmail.com";
 const ADMIN_PASS = "Robiul11554";
 const NAGAD_NUMBER = "01773170184";
+const BKASH_NUMBER = "01772003284";
 const TG_GROUP = "https://t.me/+5RCbL4kZAF4xYzk9";
 const TG_CHANNEL = "https://t.me/+XUwiuE7Tw-0zMGI1";
 const FIREBASE_DB_URL = "https://bd-garments-ebe1c-default-rtdb.firebaseio.com";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WITHDRAW_MIN = 400;
 const WITHDRAW_FEE_RATE = 0.10;
+const SLOT_MAX_PAYOUT = 40;
 
 const DEFAULT_ANNOUNCEMENT = {
   title: "ঘোষণা",
-  body: "🎉 BD GARMENTS-এ আপনাকে স্বাগতম!\n🎁 সাইন-আপ বোনাস: ৳২৫০!\n🎰 ডিপোজিট ও রেফার ডিপোজিটে +1 ফ্রি স্পিন (সর্বোচ্চ ৳৫০)!\n⏱️ প্রোডাক্ট কিনলেই ২৪ ঘণ্টার অটো পেমেন্ট টাইমার!\n💰 সর্বনিম্ন রিচার্জ: ৳ ৭০০ (নগদ: 01773170184)।\n💸 সর্বনিম্ন উত্তোলন: ৳ ৪০০ (চার্জ ১০%)।"
+  body: "🎉 BD GARMENTS-এ আপনাকে স্বাগতম!\n🎁 সাইন-আপ বোনাস: ৳২৫০!\n🎰 ভাগ্য ক্ষনি: সর্বোচ্চ পুরস্কার ৳৩০০০ (বর্তমান সীমা ৳৪০)!\n⏱️ প্রোডাক্ট কিনলেই ২৪ ঘণ্টার অটো পেমেন্ট টাইমার!\n💰 সর্বনিম্ন রিচার্জ: ৳ ৭০০ (নগদ: 01773170184, বিকাশ: 01772003284)।\n💸 সর্বনিম্ন উত্তোলন: ৳ ৪০০ (চার্জ ১০% • বিকাশ ও নগদ)।"
 };
 
 const PRODUCTS = [
@@ -1147,6 +1149,8 @@ function saveDB() {
 
 let hideBalance = false;
 let selectedRechargeAmount = 700;
+let selectedRechargeMethod = "Nagad";
+let selectedWithdrawMethod = "Nagad";
 let editingUserId = null;
 let currentHistoryFilter = "all";
 
@@ -1389,7 +1393,7 @@ function renderAllHistory(u) {
     const net = w.netAmount ?? Math.max(0, (w.amount || 0) - fee);
     return {
       id: w.id,
-      title: `উইড্রো (${w.wallet || "-"}) • চার্জ ৳${fee} • পাবেন ৳${net}`,
+      title: `উইড্রো (${w.method || "Wallet"} • ${w.wallet || "-"}) • চার্জ ৳${fee} • পাবেন ৳${net}`,
       amt: `-৳ ${Number(w.amount || 0).toLocaleString()}`,
       numericAmt: Number(w.amount || 0),
       time: w.time || "উইড্রো রিকুয়েস্ট",
@@ -1399,7 +1403,6 @@ function renderAllHistory(u) {
     };
   });
 
-  // ডুপ্লিকেট এন্ট্রি বাদ: u.tx থেকে পুরোনো raw "উইড্রো..." ও "ডিপোজিট অ্যাপ্রোভ..." লগ আলাদা করে ফিল্টার
   const txItems = (u.tx || [])
     .filter(t => {
       const title = String(t.title || "");
@@ -1498,7 +1501,7 @@ function renderUserUI() {
   document.getElementById("prodBalance").textContent = fmtMoney(u.balance);
   document.getElementById("myPlanCount").textContent = u.plans.length;
 
-  // Slot UI (Max ৳50)
+  // Slot / Baggy Khoni UI (displayed max 3000, real cap 40)
   document.getElementById("slotSpinCount").textContent = u.spins;
   const spinBtn = document.getElementById("slotSpinBtn");
   spinBtn.textContent = u.spins > 0 ? "স্পিন করুন" : "কোনো স্পিন নেই";
@@ -1507,7 +1510,7 @@ function renderUserUI() {
   const rem = Math.max(0, 50 - (u.spinsDone % 50));
   document.getElementById("slotRoundText").textContent = `এই রাউন্ডে ${round} / 100 স্পিন`;
   document.getElementById("slotProgressFill").style.width = `${round}%`;
-  document.getElementById("slotGuaranteeText").textContent = `নিশ্চিত ৳ 50 জিততে আর ${rem === 0 ? 50 : rem}টি স্পিন বাকি`;
+  document.getElementById("slotGuaranteeText").textContent = `নিশ্চিত ৳ ${SLOT_MAX_PAYOUT} জিততে আর ${rem === 0 ? 50 : rem}টি স্পিন বাকি`;
 
   document.getElementById("homeProductsScroll").innerHTML = PRODUCTS.slice(0, 4).map(p => `
     <div class="h-card" onclick="goPage('products')">
@@ -1628,23 +1631,23 @@ function doSlotSpin() {
   u.spins -= 1;
   u.spinsDone += 1;
 
-  const prizes = [5, 10, 15, 20, 30, 50];
-  let win = (u.spinsDone % 50 === 0) ? 50 : prizes[Math.floor(Math.random() * 5)];
-  win = Math.min(50, win);
+  const prizes = [5, 10, 15, 20, 30, 40];
+  let win = (u.spinsDone % 50 === 0) ? SLOT_MAX_PAYOUT : prizes[Math.floor(Math.random() * prizes.length)];
+  win = Math.min(SLOT_MAX_PAYOUT, win);
 
   const now = Date.now();
   u.balance += win;
   u.todayIncome += win;
   u.totalIncome += win;
   u.spinHistory.unshift({ win, time: new Date().toLocaleTimeString("bn-BD") });
-  u.tx.unshift({ title: "স্লট মেশিন পুরস্কার", amt: `+৳ ${win}`, time: "এইমাত্র", ts: now, kind: "income" });
+  u.tx.unshift({ title: "ভাগ্য ক্ষনি পুরস্কার", amt: `+৳ ${win}`, time: "এইমাত্র", ts: now, kind: "income" });
 
   document.getElementById("reel1").textContent = String(win);
   document.getElementById("reel2").textContent = String(win);
   document.getElementById("reel3").textContent = String(win);
 
   saveDB();
-  showToast(`অভিনন্দন! স্লট থেকে ৳ ${win} জিতেছেন!`);
+  showToast(`অভিনন্দন! ভাগ্য ক্ষনি থেকে ৳ ${win} জিতেছেন!`);
   renderUserUI();
 }
 
@@ -1655,7 +1658,7 @@ function openSlotHistory() {
   box.innerHTML = `
     <button class="close-x" onclick="closeModal()">✕</button>
     <h3 style="margin-top:0;">ড্র-এর ইতিহাস</h3>
-    ${u.spinHistory.length ? u.spinHistory.map(h => `<div class="list-item"><span>${h.time}</span><strong class="green">+৳ ${h.win}</strong></div>`).join("") : `<div class="muted">এখনও কোনো স্পিন করা হয়নি।</div>`}
+    ${u.spinHistory.length ? u.spinHistory.map(h => `<div class="list-item"><span>${h.time}</span><strong class="green">+৳ ${Math.min(SLOT_MAX_PAYOUT, h.win)}</strong></div>`).join("") : `<div class="muted">এখনও কোনো স্পিন করা হয়নি।</div>`}
   `;
   document.getElementById("modalBackdrop").classList.remove("hidden");
 }
@@ -1758,9 +1761,17 @@ function redeemGift() {
   renderUserUI();
 }
 
+function selectRechargeMethod(method) {
+  selectedRechargeMethod = method;
+  document.querySelectorAll("[data-rmethod]").forEach(el => {
+    el.classList.toggle("active", el.dataset.rmethod === method);
+  });
+}
+
 function openRecharge() {
   const u = currentUser();
   selectedRechargeAmount = 700;
+  selectedRechargeMethod = "Nagad";
   const box = document.getElementById("modalContent");
   box.innerHTML = `
     <button class="close-x" onclick="closeModal()">✕</button>
@@ -1772,13 +1783,13 @@ function openRecharge() {
     <div class="row-3" style="margin-bottom:14px;">
       ${[700,1500,3000,5000,10000,25000].map(a => `<button class="tab-btn" onclick="setRecAmt(${a})">${a.toLocaleString()}</button>`).join("")}
     </div>
-    <div class="pay-opt active">
+    <div class="pay-opt active" data-rmethod="Nagad" onclick="selectRechargeMethod('Nagad')">
       <div><strong>Nagad</strong><div class="muted">নম্বর: ${NAGAD_NUMBER} <button type="button" onclick="event.stopPropagation();copyText('${NAGAD_NUMBER}')" class="pill" style="border:0;color:#fff;cursor:pointer;">কপি</button></div></div>
       <span class="badge-ok">সক্রিয়</span>
     </div>
-    <div class="pay-opt disabled">
-      <div><strong>bKash</strong><div class="danger" style="font-size:13px;">বিকাশ যোগ হইনি</div></div>
-      <span class="pill">বন্ধ</span>
+    <div class="pay-opt" data-rmethod="bKash" onclick="selectRechargeMethod('bKash')">
+      <div><strong>bKash</strong><div class="muted">নম্বর: ${BKASH_NUMBER} <button type="button" onclick="event.stopPropagation();copyText('${BKASH_NUMBER}')" class="pill" style="border:0;color:#fff;cursor:pointer;">কপি</button></div></div>
+      <span class="badge-ok">সক্রিয়</span>
     </div>
     <div class="field"><label>ট্রানজেকশন ID (TrxID)</label><div class="input-row"><input id="recTrx" placeholder="যেমন: 9ABC123DEF" /></div></div>
     <button class="btn-primary" onclick="submitDeposit()">রিচার্জ নিশ্চিত করুন</button>
@@ -1806,13 +1817,14 @@ async function submitDeposit() {
     return showToast("এই ট্রানজেকশন ID আগেই ব্যবহার করা হয়েছে!");
   }
 
+  const num = selectedRechargeMethod === "bKash" ? BKASH_NUMBER : NAGAD_NUMBER;
   const now = Date.now();
   DB.deposits.unshift({
     id: "D" + now.toString().slice(-5),
     uid: u.id,
     name: u.name,
     phone: u.phone,
-    method: "Nagad (" + NAGAD_NUMBER + ")",
+    method: `${selectedRechargeMethod} (${num})`,
     amount: selectedRechargeAmount,
     trx,
     status: "pending",
@@ -1825,15 +1837,35 @@ async function submitDeposit() {
   renderUserUI();
 }
 
+function selectWithdrawMethod(method) {
+  selectedWithdrawMethod = method;
+  document.querySelectorAll("[data-wmethod]").forEach(el => {
+    el.classList.toggle("active", el.dataset.wmethod === method);
+  });
+  const lbl = document.getElementById("wdWalletLabel");
+  if (lbl) lbl.textContent = `${method} ওয়ালেট নম্বর`;
+}
+
 function openWithdraw() {
   const u = currentUser();
+  selectedWithdrawMethod = "Nagad";
   const box = document.getElementById("modalContent");
   box.innerHTML = `
     <button class="close-x" onclick="closeModal()">✕</button>
     <h3 style="margin-top:0;">উত্তোলন (Withdraw)</h3>
     <div class="muted" style="margin-bottom:10px;">ব্যালেন্স: ৳ ${u.balance} • সর্বনিম্ন: ৳ ${WITHDRAW_MIN} • চার্জ: 10%</div>
+    <div class="row-2" style="margin-bottom:12px;">
+      <div class="pay-opt active" data-wmethod="Nagad" style="margin:0;" onclick="selectWithdrawMethod('Nagad')">
+        <strong>Nagad</strong>
+        <span class="badge-ok">চালু</span>
+      </div>
+      <div class="pay-opt" data-wmethod="bKash" style="margin:0;" onclick="selectWithdrawMethod('bKash')">
+        <strong>bKash</strong>
+        <span class="badge-ok">চালু</span>
+      </div>
+    </div>
     <div class="field"><label>পরিমাণ (৳)</label><div class="input-row"><input id="wdAmt" type="number" min="${WITHDRAW_MIN}" placeholder="যেমন: 500" oninput="updateWithdrawPreview()" /></div></div>
-    <div class="field"><label>নগদ / ওয়ালেট নম্বর</label><div class="input-row"><input id="wdWallet" placeholder="01XXXXXXXXX" /></div></div>
+    <div class="field"><label id="wdWalletLabel">Nagad ওয়ালেট নম্বর</label><div class="input-row"><input id="wdWallet" placeholder="01XXXXXXXXX" /></div></div>
     <div class="card" style="padding:12px;margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;"><span class="muted">উত্তোলন চার্জ (10%)</span><strong class="danger" id="wdFeePreview">৳ 0</strong></div>
       <div style="display:flex;justify-content:space-between;margin-top:6px;"><span class="muted">হাতে পাবেন</span><strong class="green" id="wdNetPreview">৳ 0</strong></div>
@@ -1866,13 +1898,13 @@ function submitWithdraw() {
   const now = Date.now();
 
   u.balance -= amt;
-  u.tx.unshift({ title: `উইড্রো (চার্জ 10%: ৳${fee})`, amt: `-৳ ${amt}`, time: "পেন্ডিং", ts: now, kind: "withdraw" });
 
   DB.withdraws.unshift({
     id: "W" + now.toString().slice(-5),
     uid: u.id,
     name: u.name,
     phone: u.phone,
+    method: selectedWithdrawMethod,
     wallet,
     amount: amt,
     fee,
@@ -1882,7 +1914,7 @@ function submitWithdraw() {
     time: new Date().toLocaleString("bn-BD")
   });
   saveDB();
-  showToast(`৳${amt} কেটে নেওয়া হয়েছে (চার্জ ৳${fee}, পাবেন ৳${netAmount})!`);
+  showToast(`${selectedWithdrawMethod} এ ৳${amt} উত্তোলন রিকুয়েস্ট পাঠানো হয়েছে!`);
   closeModal();
   renderUserUI();
 }
@@ -1916,7 +1948,7 @@ function renderAdmin() {
         return `
         <div class="card">
           <div style="display:flex;justify-content:space-between;"><strong>${w.name} (${w.phone})</strong><span class="pill">${w.status}</span></div>
-          <div class="muted">ওয়ালেট: ${w.wallet} | মোট: <strong>৳ ${w.amount}</strong> | চার্জ (10%): <strong class="danger">৳ ${fee}</strong> | পাবেন: <strong class="green">৳ ${net}</strong></div>
+          <div class="muted">${w.method || "Wallet"}: ${w.wallet} | মোট: <strong>৳ ${w.amount}</strong> | চার্জ (10%): <strong class="danger">৳ ${fee}</strong> | পাবেন: <strong class="green">৳ ${net}</strong></div>
           ${w.status === "pending" ? `
             <div class="row-2" style="margin-top:10px;">
               <button class="btn-green" onclick="decideWithdraw('${w.id}','approved')">অ্যাপ্রোভ</button>
@@ -2017,7 +2049,7 @@ function decideDeposit(id, decision) {
       const now = Date.now();
       u.balance += d.amount;
       u.spins += 1;
-      u.tx.unshift({ title: "ডিপোজিট অ্যাপ্রোভ (+1 স্পিন)", amt: `+৳ ${d.amount}`, time: "এইমাত্র", ts: now, kind: "income" });
+      u.tx.unshift({ title: "ডিপোজিট বোনাস (+1 স্পিন)", amt: "+1 স্পিন", time: "এইমাত্র", ts: now, kind: "income" });
 
       if (u.referredBy) {
         const refUser = DB.users.find(x => x.refCode === u.referredBy);
