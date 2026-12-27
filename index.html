@@ -1084,6 +1084,9 @@ function loadDB() {
   const raw = localStorage.getItem(DB_KEY);
   if (raw) {
     const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.users)) parsed.users = [];
+    if (!Array.isArray(parsed.deposits)) parsed.deposits = [];
+    if (!Array.isArray(parsed.withdraws)) parsed.withdraws = [];
     if (!Array.isArray(parsed.gifts)) parsed.gifts = [];
     if (!parsed.announcement) parsed.announcement = { ...DEFAULT_ANNOUNCEMENT };
     return parsed;
@@ -1101,50 +1104,106 @@ function loadDB() {
 }
 let DB = loadDB();
 
-async function pullFromFirebase() {
-  try {
-    const res = await fetch(`${FIREBASE_DB_URL}/bd_garments.json`);
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data && typeof data === "object") {
-      DB.users = Array.isArray(data.users) ? data.users : DB.users;
-      DB.deposits = Array.isArray(data.deposits) ? data.deposits : DB.deposits;
-      DB.withdraws = Array.isArray(data.withdraws) ? data.withdraws : DB.withdraws;
-      DB.gifts = Array.isArray(data.gifts) ? data.gifts : DB.gifts;
-      if (data.announcement && typeof data.announcement === "object") {
-        DB.announcement = {
-          title: data.announcement.title || DEFAULT_ANNOUNCEMENT.title,
-          body: data.announcement.body || DEFAULT_ANNOUNCEMENT.body
-        };
-      }
-      localStorage.setItem(DB_KEY, JSON.stringify(DB));
+function mapByKey(arr, key) {
+  const map = new Map();
+  (arr || []).forEach(item => {
+    if (item && item[key]) map.set(String(item[key]), item);
+  });
+  return map;
+}
+
+function mergeRecords(localArr, remoteArr, key) {
+  const merged = mapByKey(remoteArr, key);
+  (localArr || []).forEach(item => {
+    if (!item || !item[key]) return;
+    const id = String(item[key]);
+    if (!merged.has(id)) {
+      merged.set(id, item);
     }
-  } catch (e) {
-    console.warn("Firebase pull skipped:", e);
-  }
+  });
+  return Array.from(merged.values());
 }
 
-async function syncToFirebase() {
+function normalizeCollection(data, key) {
+  if (Array.isArray(data)) return data.filter(Boolean);
+  if (data && typeof data === "object") {
+    return Object.entries(data).map(([id, val]) => ({ [key]: id, ...(val || {}) }));
+  }
+  return [];
+}
+
+async function fbRequest(path, method = "PUT", payload = null) {
   try {
-    await fetch(`${FIREBASE_DB_URL}/bd_garments.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        users: DB.users,
-        deposits: DB.deposits,
-        withdraws: DB.withdraws,
-        gifts: DB.gifts,
-        announcement: DB.announcement
-      })
-    });
+    const opts = { method, headers: { "Content-Type": "application/json" } };
+    if (payload !== null && method !== "GET") opts.body = JSON.stringify(payload);
+    const res = await fetch(`${FIREBASE_DB_URL}/bd_garments/${path}.json`, opts);
+    if (!res.ok) return null;
+    return await res.json();
   } catch (e) {
-    console.warn("Firebase sync skipped:", e);
+    console.warn(`Firebase ${method} ${path} skipped:`, e);
+    return null;
   }
 }
 
-function saveDB() {
+function persistLocalOnly() {
   localStorage.setItem(DB_KEY, JSON.stringify(DB));
-  syncToFirebase();
+}
+
+function saveUserNode(uid) {
+  persistLocalOnly();
+  const u = DB.users.find(x => x.id === uid);
+  if (u) fbRequest(`users/${encodeURIComponent(u.id)}`, "PUT", u);
+}
+
+function saveDepositNode(depId) {
+  persistLocalOnly();
+  const d = DB.deposits.find(x => x.id === depId);
+  if (d) fbRequest(`deposits/${encodeURIComponent(d.id)}`, "PUT", d);
+}
+
+function saveWithdrawNode(wdId) {
+  persistLocalOnly();
+  const w = DB.withdraws.find(x => x.id === wdId);
+  if (w) fbRequest(`withdraws/${encodeURIComponent(w.id)}`, "PUT", w);
+}
+
+function saveGiftNode(code, deleted = false) {
+  persistLocalOnly();
+  const key = encodeURIComponent(String(code).toUpperCase());
+  if (deleted) {
+    fbRequest(`gifts/${key}`, "DELETE");
+    return;
+  }
+  const g = DB.gifts.find(x => String(x.code).toUpperCase() === String(code).toUpperCase());
+  if (g) fbRequest(`gifts/${key}`, "PUT", g);
+}
+
+function saveAnnouncementNode() {
+  persistLocalOnly();
+  fbRequest("announcement", "PUT", DB.announcement || DEFAULT_ANNOUNCEMENT);
+}
+
+async function pullFromFirebase() {
+  const data = await fbRequest("", "GET");
+  if (!data || typeof data !== "object") return;
+
+  const remoteUsers = normalizeCollection(data.users, "id");
+  const remoteDeposits = normalizeCollection(data.deposits, "id");
+  const remoteWithdraws = normalizeCollection(data.withdraws, "id");
+  const remoteGifts = normalizeCollection(data.gifts, "code");
+
+  DB.users = mergeRecords(DB.users, remoteUsers, "id");
+  DB.deposits = mergeRecords(DB.deposits, remoteDeposits, "id");
+  DB.withdraws = mergeRecords(DB.withdraws, remoteWithdraws, "id");
+  DB.gifts = mergeRecords(DB.gifts, remoteGifts, "code");
+
+  if (data.announcement && typeof data.announcement === "object") {
+    DB.announcement = {
+      title: data.announcement.title || DEFAULT_ANNOUNCEMENT.title,
+      body: data.announcement.body || DEFAULT_ANNOUNCEMENT.body
+    };
+  }
+  persistLocalOnly();
 }
 
 let hideBalance = false;
@@ -1210,7 +1269,7 @@ function processAutoPayouts(u) {
       changed = true;
     }
   });
-  if (changed) saveDB();
+  if (changed) saveUserNode(u.id);
 }
 
 function fmtCountdown(ms) {
@@ -1234,7 +1293,7 @@ function switchAuthMode(mode) {
   document.getElementById("authTitle").textContent = isReg ? "সদস্য হোন" : "লগইন করুন";
 }
 
-function handleRegister() {
+async function handleRegister() {
   const name = document.getElementById("regName").value.trim() || "ব্যবহারকারী";
   const phone = document.getElementById("regPhone").value.trim();
   const pass = document.getElementById("regPass").value;
@@ -1243,6 +1302,8 @@ function handleRegister() {
 
   if (!phone || pass.length < 4) return showToast("সঠিক ফোন নম্বর ও পাসওয়ার্ড দিন");
   if (pass !== pass2) return showToast("পাসওয়ার্ড মিলছে না");
+
+  await pullFromFirebase();
   if (DB.users.some(u => u.phone === phone)) return showToast("এই নম্বরে অ্যাকাউন্ট আছে");
 
   const refCode = genRefCode();
@@ -1271,7 +1332,7 @@ function handleRegister() {
   };
   DB.users.push(user);
   DB.session = { role: "user", uid };
-  saveDB();
+  saveUserNode(uid);
 
   openBonusModal(user);
 }
@@ -1284,7 +1345,7 @@ async function handleLogin() {
 
   if (idVal.toLowerCase() === ADMIN_EMAIL.toLowerCase() && passVal === ADMIN_PASS) {
     DB.session = { role: "admin" };
-    localStorage.setItem(DB_KEY, JSON.stringify(DB));
+    persistLocalOnly();
     bootView();
     return;
   }
@@ -1293,13 +1354,13 @@ async function handleLogin() {
   if (!user) return showToast("ভুল নম্বর/জিমেইল বা পাসওয়ার্ড");
 
   DB.session = { role: "user", uid: user.id };
-  localStorage.setItem(DB_KEY, JSON.stringify(DB));
+  persistLocalOnly();
   bootView(true);
 }
 
 function logout() {
   DB.session = null;
-  localStorage.setItem(DB_KEY, JSON.stringify(DB));
+  persistLocalOnly();
   bootView();
 }
 
@@ -1646,7 +1707,7 @@ function doSlotSpin() {
   document.getElementById("reel2").textContent = String(win);
   document.getElementById("reel3").textContent = String(win);
 
-  saveDB();
+  saveUserNode(u.id);
   showToast(`অভিনন্দন! ভাগ্য ক্ষনি থেকে ৳ ${win} জিতেছেন!`);
   renderUserUI();
 }
@@ -1677,12 +1738,14 @@ function distributeReferralCommission(buyer, price) {
       upline.teamCommission = (upline.teamCommission || 0) + bonus;
       upline.totalIncome += bonus;
       upline.tx.unshift({ title: `টিম কমিশন (লেভেল ${lvl + 1})`, amt: `+৳ ${bonus}`, time: "এইমাত্র", ts: now, kind: "income" });
+      saveUserNode(upline.id);
     }
     refCode = upline.referredBy;
   }
 }
 
-function buyPlan(id) {
+async function buyPlan(id) {
+  await pullFromFirebase();
   const u = currentUser();
   const p = PRODUCTS.find(x => x.id === id);
   if (!u || !p) return;
@@ -1693,7 +1756,7 @@ function buyPlan(id) {
   u.plans.push({ id: p.id, daily: p.daily, boughtAt: now, nextPayout: now + DAY_MS });
   u.tx.unshift({ title: `${p.id} কেনা হয়েছে`, amt: `-৳ ${p.price.toLocaleString()}`, time: "এইমাত্র", ts: now, kind: "plan" });
   if (isFirstPlan) distributeReferralCommission(u, p.price);
-  saveDB();
+  saveUserNode(u.id);
   showToast(`${p.id} সক্রিয় হয়েছে! ২৪ ঘণ্টার টাইমার শুরু।`);
   renderUserUI();
 }
@@ -1724,7 +1787,7 @@ function dailyCheckIn() {
   u.todayIncome += reward;
   u.totalIncome += reward;
   u.tx.unshift({ title: "দৈনিক চেক-ইন", amt: `+৳ ${reward}`, time: "এইমাত্র", ts: now, kind: "income" });
-  saveDB();
+  saveUserNode(u.id);
   showToast(`চেক-ইন বোনাস +৳${reward}!`);
   renderUserUI();
 }
@@ -1740,8 +1803,9 @@ function openGiftModal() {
   document.getElementById("modalBackdrop").classList.remove("hidden");
 }
 
-function redeemGift() {
+async function redeemGift() {
   const code = document.getElementById("giftCodeInput").value.trim().toUpperCase();
+  await pullFromFirebase();
   const u = currentUser();
   ensureUserFields(u);
   const g = (DB.gifts || []).find(x => x.code.toUpperCase() === code);
@@ -1755,7 +1819,8 @@ function redeemGift() {
   u.balance += g.amount;
   u.totalIncome += g.amount;
   u.tx.unshift({ title: `গিফট কোড (${code})`, amt: `+৳ ${g.amount}`, time: "এইমাত্র", ts: now, kind: "income" });
-  saveDB();
+  saveGiftNode(g.code);
+  saveUserNode(u.id);
   showToast(`৳${g.amount} গিফট বোনাস যুক্ত হয়েছে!`);
   closeModal();
   renderUserUI();
@@ -1819,8 +1884,9 @@ async function submitDeposit() {
 
   const num = selectedRechargeMethod === "bKash" ? BKASH_NUMBER : NAGAD_NUMBER;
   const now = Date.now();
+  const depId = "D" + now.toString().slice(-5);
   DB.deposits.unshift({
-    id: "D" + now.toString().slice(-5),
+    id: depId,
     uid: u.id,
     name: u.name,
     phone: u.phone,
@@ -1831,7 +1897,7 @@ async function submitDeposit() {
     ts: now,
     time: new Date().toLocaleString("bn-BD")
   });
-  saveDB();
+  saveDepositNode(depId);
   showToast("ডিপোজিট রিকুয়েস্ট অ্যাডমিনের কাছে পাঠানো হয়েছে!");
   closeModal();
   renderUserUI();
@@ -1866,7 +1932,8 @@ function selectWithdrawMethod(method) {
   if (lbl) lbl.textContent = `${method} ওয়ালেট নম্বর`;
 }
 
-function openWithdraw() {
+async function openWithdraw() {
+  await pullFromFirebase();
   const u = currentUser();
   const check = canUserWithdraw(u);
   if (!check.ok) {
@@ -1910,7 +1977,8 @@ function updateWithdrawPreview() {
   if (netEl) netEl.textContent = "৳ " + net;
 }
 
-function submitWithdraw() {
+async function submitWithdraw() {
+  await pullFromFirebase();
   const u = currentUser();
   const check = canUserWithdraw(u);
   if (!check.ok) {
@@ -1926,11 +1994,12 @@ function submitWithdraw() {
   const fee = Math.round(amt * WITHDRAW_FEE_RATE);
   const netAmount = amt - fee;
   const now = Date.now();
+  const wdId = "W" + now.toString().slice(-5);
 
   u.balance -= amt;
 
   DB.withdraws.unshift({
-    id: "W" + now.toString().slice(-5),
+    id: wdId,
     uid: u.id,
     name: u.name,
     phone: u.phone,
@@ -1943,18 +2012,20 @@ function submitWithdraw() {
     ts: now,
     time: new Date().toLocaleString("bn-BD")
   });
-  saveDB();
+  saveUserNode(u.id);
+  saveWithdrawNode(wdId);
   showToast(`${selectedWithdrawMethod} এ ৳${amt} উত্তোলন রিকুয়েস্ট পাঠানো হয়েছে!`);
   closeModal();
   renderUserUI();
 }
 
 /* ADMIN */
-function switchAdminTab(tab) {
+async function switchAdminTab(tab) {
   ["members", "withdraws", "deposits", "edit", "total", "gifts", "notice"].forEach(t => {
     document.getElementById("admin-" + t).classList.toggle("hidden", t !== tab);
   });
   document.querySelectorAll("#adminSection .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
+  await pullFromFirebase();
   renderAdmin();
 }
 
@@ -2026,52 +2097,60 @@ function saveAnnouncementAdmin() {
   const title = document.getElementById("admNoticeTitle").value.trim() || "ঘোষণা";
   const body = document.getElementById("admNoticeBody").value.trim() || DEFAULT_ANNOUNCEMENT.body;
   DB.announcement = { title, body };
-  saveDB();
+  saveAnnouncementNode();
   showToast("ঘোষণা সংরক্ষণ ও সিঙ্ক হয়েছে!");
 }
 
-function createGiftCode() {
+async function createGiftCode() {
   const code = document.getElementById("admGiftCode").value.trim().toUpperCase();
   const amount = Number(document.getElementById("admGiftAmt").value);
   const limit = Number(document.getElementById("admGiftLimit").value) || 100;
   if (!code || !amount || amount <= 0) return showToast("সঠিক কোড ও টাকার পরিমাণ দিন");
+  await pullFromFirebase();
   if (!Array.isArray(DB.gifts)) DB.gifts = [];
   if (DB.gifts.some(g => g.code === code)) return showToast("এই কোডটি আগে থেকেই আছে");
   DB.gifts.unshift({ code, amount, limit, used: 0 });
   document.getElementById("admGiftCode").value = "";
   document.getElementById("admGiftAmt").value = "";
-  saveDB();
+  saveGiftNode(code);
   renderAdmin();
   showToast(`গিফট কোড ${code} তৈরি হয়েছে!`);
 }
 
 function deleteGiftCode(idx) {
+  const g = DB.gifts[idx];
+  if (!g) return;
   DB.gifts.splice(idx, 1);
-  saveDB();
+  saveGiftNode(g.code, true);
   renderAdmin();
   showToast("গিফট কোড ডিলিট হয়েছে");
 }
 
-function decideWithdraw(id, decision) {
+async function decideWithdraw(id, decision) {
+  await pullFromFirebase();
   const w = DB.withdraws.find(x => x.id === id);
   if (!w || w.status !== "pending") return;
   w.status = decision;
+  saveWithdrawNode(w.id);
   if (decision === "rejected") {
     const u = DB.users.find(x => x.id === w.uid);
     if (u) {
+      ensureUserFields(u);
       u.balance += w.amount;
       u.tx.unshift({ title: "উইড্রো রিফান্ড", amt: `+৳ ${w.amount}`, time: "এইমাত্র", ts: Date.now(), kind: "income" });
+      saveUserNode(u.id);
     }
   }
-  saveDB();
   renderAdmin();
   showToast(decision === "approved" ? "উইড্রো অ্যাপ্রোভ হয়েছে" : "রিজেক্ট ও টাকা ফেরত দেওয়া হয়েছে");
 }
 
-function decideDeposit(id, decision) {
+async function decideDeposit(id, decision) {
+  await pullFromFirebase();
   const d = DB.deposits.find(x => x.id === id);
   if (!d || d.status !== "pending") return;
   d.status = decision;
+  saveDepositNode(d.id);
   if (decision === "approved") {
     const u = DB.users.find(x => x.id === d.uid);
     if (u) {
@@ -2080,6 +2159,7 @@ function decideDeposit(id, decision) {
       u.balance += d.amount;
       u.spins += 1;
       u.tx.unshift({ title: "ডিপোজিট বোনাস (+1 স্পিন)", amt: "+1 স্পিন", time: "এইমাত্র", ts: now, kind: "income" });
+      saveUserNode(u.id);
 
       if (u.referredBy) {
         const refUser = DB.users.find(x => x.refCode === u.referredBy);
@@ -2087,16 +2167,17 @@ function decideDeposit(id, decision) {
           ensureUserFields(refUser);
           refUser.spins += 1;
           refUser.tx.unshift({ title: "রেফার ডিপোজিট বোনাস", amt: "+1 স্পিন", time: "এইমাত্র", ts: now, kind: "income" });
+          saveUserNode(refUser.id);
         }
       }
     }
   }
-  saveDB();
   renderAdmin();
   showToast(decision === "approved" ? "ডিপোজিট অ্যাপ্রোভ ও স্পিন যোগ হয়েছে" : "ডিপোজিট রিজেক্ট হয়েছে");
 }
 
-function searchUserAdmin() {
+async function searchUserAdmin() {
+  await pullFromFirebase();
   const q = document.getElementById("adminSearchInput").value.trim();
   const u = DB.users.find(x => x.phone === q || x.id.toLowerCase() === q.toLowerCase());
   if (!u) return showToast("ইউজারের অ্যাকাউন্ট পাওয়া যায়নি");
@@ -2109,14 +2190,15 @@ function searchUserAdmin() {
   document.getElementById("editBalance").value = u.balance;
 }
 
-function saveEditedUser() {
+async function saveEditedUser() {
+  await pullFromFirebase();
   const u = DB.users.find(x => x.id === editingUserId);
   if (!u) return;
   u.name = document.getElementById("editName").value.trim() || u.name;
   u.phone = document.getElementById("editPhone").value.trim() || u.phone;
   u.pass = document.getElementById("editPass").value || u.pass;
   u.balance = Number(document.getElementById("editBalance").value) || 0;
-  saveDB();
+  saveUserNode(u.id);
   renderAdmin();
   showToast("ইউজারের তথ্য আপডেট হয়েছে!");
 }
