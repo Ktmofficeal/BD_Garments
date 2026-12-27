@@ -1064,7 +1064,7 @@ const SLOT_MAX_PAYOUT = 40;
 
 const DEFAULT_ANNOUNCEMENT = {
   title: "ঘোষণা",
-  body: "🎉 BD GARMENTS-এ আপনাকে স্বাগতম!\n🎁 সাইন-আপ বোনাস: ৳২৫০!\n🎰 ভাগ্য ক্ষনি: সর্বোচ্চ পুরস্কার ৳৩০০০ (বর্তমান সীমা ৳৪০)!\n⏱️ প্রোডাক্ট কিনলেই ২৪ ঘণ্টার অটো পেমেন্ট টাইমার!\n💰 সর্বনিম্ন রিচার্জ: ৳ ৭০০ (নগদ: 01773170184, বিকাশ: 01772003284)।\n💸 সর্বনিম্ন উত্তোলন: ৳ ৪০০ (চার্জ ১০% • বিকাশ ও নগদ)।"
+  body: "🎉 BD GARMENTS-এ আপনাকে স্বাগতম!\n🎁 সাইন-আপ বোনাস: ৳২৫০!\n🎰 ভাগ্য ক্ষনি: সর্বোচ্চ পুরস্কার ৳৩০০০ (বর্তমান সীমা ৳৪০)!\n⏱️ প্রোডাক্ট কিনলেই ২৪ ঘণ্টার অটো পেমেন্ট টাইমার!\n💰 সর্বনিম্ন রিচার্জ: ৳ ৭০০ (নগদ: 01773170184, বিকাশ: 01772003284)।\n💸 সর্বনিম্ন উত্তোলন: ৳ ৪০০ (চার্জ ১০% • বিকাশ ও নগদ • ডিপোজিট ও VIP আবশ্যক)।"
 };
 
 const PRODUCTS = [
@@ -1837,6 +1837,26 @@ async function submitDeposit() {
   renderUserUI();
 }
 
+function canUserWithdraw(u) {
+  if (!u) return { ok: false, msg: "আগে লগইন করুন।" };
+  ensureUserFields(u);
+  const hasApprovedDeposit = (DB.deposits || []).some(
+    d => d.uid === u.id && d.status === "approved"
+  );
+  const hasVipPlan = Array.isArray(u.plans) && u.plans.length > 0;
+
+  if (!hasApprovedDeposit && !hasVipPlan) {
+    return { ok: false, msg: "উত্তোলন করতে হলে আগে ডিপোজিট করে একটি VIP প্ল্যান কিনতে হবে।" };
+  }
+  if (!hasApprovedDeposit) {
+    return { ok: false, msg: "উত্তোলন করতে হলে আগে অন্তত একটি ডিপোজিট অ্যাপ্রোভ হতে হবে।" };
+  }
+  if (!hasVipPlan) {
+    return { ok: false, msg: "উত্তোলন করতে হলে আগে একটি VIP প্ল্যান কিনতে হবে।" };
+  }
+  return { ok: true, msg: "" };
+}
+
 function selectWithdrawMethod(method) {
   selectedWithdrawMethod = method;
   document.querySelectorAll("[data-wmethod]").forEach(el => {
@@ -1848,6 +1868,11 @@ function selectWithdrawMethod(method) {
 
 function openWithdraw() {
   const u = currentUser();
+  const check = canUserWithdraw(u);
+  if (!check.ok) {
+    return showToast(check.msg);
+  }
+
   selectedWithdrawMethod = "Nagad";
   const box = document.getElementById("modalContent");
   box.innerHTML = `
@@ -1887,6 +1912,11 @@ function updateWithdrawPreview() {
 
 function submitWithdraw() {
   const u = currentUser();
+  const check = canUserWithdraw(u);
+  if (!check.ok) {
+    return showToast(check.msg);
+  }
+
   const amt = Number(document.getElementById("wdAmt").value);
   const wallet = document.getElementById("wdWallet").value.trim();
   if (!amt || amt < WITHDRAW_MIN) return showToast(`সর্বনিম্ন উত্তোলন ৳ ${WITHDRAW_MIN}`);
