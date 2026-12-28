@@ -1205,12 +1205,24 @@ async function pullFromFirebase() {
   persistLocalOnly();
 }
 
+async function safePullWithTimeout(ms = 2500) {
+  try {
+    await Promise.race([
+      pullFromFirebase(),
+      new Promise(resolve => setTimeout(resolve, ms))
+    ]);
+  } catch (e) {
+    console.warn("safePullWithTimeout skipped:", e);
+  }
+}
+
 let hideBalance = false;
 let selectedRechargeAmount = 700;
 let selectedRechargeMethod = "Nagad";
 let selectedWithdrawMethod = "Nagad";
 let editingUserId = null;
 let currentHistoryFilter = "all";
+let isBuyingPlan = false;
 
 function showToast(msg) {
   const t = document.createElement("div");
@@ -1239,6 +1251,9 @@ function currentUser() {
 
 function ensureUserFields(u) {
   if (!u) return;
+  if (typeof u.balance !== "number" || Number.isNaN(u.balance)) u.balance = Number(u.balance) || 0;
+  if (typeof u.todayIncome !== "number" || Number.isNaN(u.todayIncome)) u.todayIncome = Number(u.todayIncome) || 0;
+  if (typeof u.totalIncome !== "number" || Number.isNaN(u.totalIncome)) u.totalIncome = Number(u.totalIncome) || 0;
   if (typeof u.spins !== "number") u.spins = 0;
   if (typeof u.spinsDone !== "number") u.spinsDone = 0;
   if (!Array.isArray(u.spinHistory)) u.spinHistory = [];
@@ -1302,7 +1317,7 @@ async function handleRegister() {
   if (!phone || pass.length < 4) return showToast("সঠিক ফোন নম্বর ও পাসওয়ার্ড দিন");
   if (pass !== pass2) return showToast("পাসওয়ার্ড মিলছে না");
 
-  await pullFromFirebase();
+  await safePullWithTimeout();
   if (DB.users.some(u => u.phone === phone)) return showToast("এই নম্বরে অ্যাকাউন্ট আছে");
 
   const refCode = genRefCode();
@@ -1340,7 +1355,7 @@ async function handleLogin() {
   const idVal = document.getElementById("loginId").value.trim();
   const passVal = document.getElementById("loginPass").value;
 
-  await pullFromFirebase();
+  await safePullWithTimeout();
 
   if (idVal.toLowerCase() === ADMIN_EMAIL.toLowerCase() && passVal === ADMIN_PASS) {
     DB.session = { role: "admin" };
@@ -1731,6 +1746,7 @@ function distributeReferralCommission(buyer, price) {
     if (!refCode) break;
     const upline = DB.users.find(x => x.refCode === refCode);
     if (!upline) break;
+    ensureUserFields(upline);
     const bonus = Math.round(price * rates[lvl]);
     if (bonus > 0) {
       upline.balance += bonus;
@@ -1744,24 +1760,41 @@ function distributeReferralCommission(buyer, price) {
 }
 
 async function buyPlan(id) {
-  await pullFromFirebase();
-  const u = currentUser();
-  const p = PRODUCTS.find(x => x.id === id);
-  if (!u || !p) return;
-  if (u.balance < p.price) return showToast("ব্যালেন্স কম! আগে রিচার্জ করুন।");
-  const isFirstPlan = u.plans.length === 0;
-  const now = Date.now();
-  u.balance -= p.price;
-  u.plans.push({ id: p.id, daily: p.daily, boughtAt: now, nextPayout: now + DAY_MS });
-  u.tx.unshift({ title: `${p.id} কেনা হয়েছে`, amt: `-৳ ${p.price.toLocaleString()}`, time: "এইমাত্র", ts: now, kind: "plan" });
-  if (isFirstPlan) distributeReferralCommission(u, p.price);
-  saveUserNode(u.id);
-  showToast(`${p.id} সক্রিয় হয়েছে! ২৪ ঘণ্টার টাইমার শুরু।`);
-  renderUserUI();
+  if (isBuyingPlan) return;
+  isBuyingPlan = true;
+  try {
+    const p = PRODUCTS.find(x => x.id === id);
+    if (!p) return showToast("প্ল্যান পাওয়া যায়নি।");
+
+    await safePullWithTimeout(2500);
+
+    const u = currentUser();
+    if (!u) return showToast("আগে লগইন করুন।");
+    ensureUserFields(u);
+
+    if (u.balance < p.price) return showToast("ব্যালেন্স কম! আগে রিচার্জ করুন।");
+
+    const isFirstPlan = u.plans.length === 0;
+    const now = Date.now();
+    u.balance -= p.price;
+    u.plans.push({ id: p.id, daily: p.daily, boughtAt: now, nextPayout: now + DAY_MS });
+    u.tx.unshift({ title: `${p.id} কেনা হয়েছে`, amt: `-৳ ${p.price.toLocaleString()}`, time: "এইমাত্র", ts: now, kind: "plan" });
+    if (isFirstPlan) distributeReferralCommission(u, p.price);
+    saveUserNode(u.id);
+    showToast(`${p.id} সক্রিয় হয়েছে! ২৪ ঘণ্টার টাইমার শুরু।`);
+    renderUserUI();
+  } catch (e) {
+    console.warn("buyPlan error:", e);
+    showToast("প্ল্যান সক্রিয় করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।");
+  } finally {
+    isBuyingPlan = false;
+  }
 }
 
 function openMyPlans() {
   const u = currentUser();
+  if (!u) return;
+  ensureUserFields(u);
   const now = Date.now();
   const box = document.getElementById("modalContent");
   box.innerHTML = `
@@ -1777,6 +1810,8 @@ function openMyPlans() {
 
 function dailyCheckIn() {
   const u = currentUser();
+  if (!u) return;
+  ensureUserFields(u);
   const today = new Date().toDateString();
   if (u.lastCheckIn === today) return showToast("আজকের চেক-ইন সম্পন্ন হয়েছে!");
   const reward = Math.floor(Math.random() * 11) + 5;
@@ -1804,8 +1839,9 @@ function openGiftModal() {
 
 async function redeemGift() {
   const code = document.getElementById("giftCodeInput").value.trim().toUpperCase();
-  await pullFromFirebase();
+  await safePullWithTimeout();
   const u = currentUser();
+  if (!u) return;
   ensureUserFields(u);
   const g = (DB.gifts || []).find(x => x.code.toUpperCase() === code);
   if (!g) return showToast("ভুল বা মেয়াদোত্তীর্ণ গিফট কোড");
@@ -1838,6 +1874,7 @@ function selectRechargeMethod(method) {
 
 function openRecharge() {
   const u = currentUser();
+  if (!u) return;
   selectedRechargeAmount = 700;
   selectedRechargeMethod = "Nagad";
   const box = document.getElementById("modalContent");
@@ -1872,11 +1909,12 @@ function setRecAmt(v) {
 
 async function submitDeposit() {
   const u = currentUser();
+  if (!u) return;
   const trx = document.getElementById("recTrx").value.trim().toUpperCase();
   if (selectedRechargeAmount < 700) return showToast("সর্বনিম্ন রিচার্জ ৳ 700");
   if (!trx) return showToast("TrxID লিখুন");
 
-  await pullFromFirebase();
+  await safePullWithTimeout();
 
   const duplicateTrx = (DB.deposits || []).some(
     d => String(d.trx || "").trim().toUpperCase() === trx
@@ -1939,7 +1977,7 @@ function selectWithdrawMethod(method) {
 }
 
 async function openWithdraw() {
-  await pullFromFirebase();
+  await safePullWithTimeout();
   const u = currentUser();
   const check = canUserWithdraw(u);
   if (!check.ok) {
@@ -1984,7 +2022,7 @@ function updateWithdrawPreview() {
 }
 
 async function submitWithdraw() {
-  await pullFromFirebase();
+  await safePullWithTimeout();
   const u = currentUser();
   const check = canUserWithdraw(u);
   if (!check.ok) {
@@ -2031,7 +2069,7 @@ async function switchAdminTab(tab) {
     document.getElementById("admin-" + t).classList.toggle("hidden", t !== tab);
   });
   document.querySelectorAll("#adminSection .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
-  await pullFromFirebase();
+  await safePullWithTimeout();
   renderAdmin();
 }
 
@@ -2112,7 +2150,7 @@ async function createGiftCode() {
   const amount = Number(document.getElementById("admGiftAmt").value);
   const limit = Number(document.getElementById("admGiftLimit").value) || 100;
   if (!code || !amount || amount <= 0) return showToast("সঠিক কোড ও টাকার পরিমাণ দিন");
-  await pullFromFirebase();
+  await safePullWithTimeout();
   if (!Array.isArray(DB.gifts)) DB.gifts = [];
   if (DB.gifts.some(g => g.code === code)) return showToast("এই কোডটি আগে থেকেই আছে");
   DB.gifts.unshift({ code, amount, limit, used: 0 });
@@ -2133,7 +2171,7 @@ function deleteGiftCode(idx) {
 }
 
 async function decideWithdraw(id, decision) {
-  await pullFromFirebase();
+  await safePullWithTimeout();
   const w = DB.withdraws.find(x => x.id === id);
   if (!w || w.status !== "pending") return;
   w.status = decision;
@@ -2152,7 +2190,7 @@ async function decideWithdraw(id, decision) {
 }
 
 async function decideDeposit(id, decision) {
-  await pullFromFirebase();
+  await safePullWithTimeout();
   const d = DB.deposits.find(x => x.id === id);
   if (!d || d.status !== "pending") return;
   d.status = decision;
@@ -2183,7 +2221,7 @@ async function decideDeposit(id, decision) {
 }
 
 async function searchUserAdmin() {
-  await pullFromFirebase();
+  await safePullWithTimeout();
   const q = document.getElementById("adminSearchInput").value.trim();
   const u = DB.users.find(x => x.phone === q || x.id.toLowerCase() === q.toLowerCase());
   if (!u) return showToast("ইউজারের অ্যাকাউন্ট পাওয়া যায়নি");
@@ -2197,7 +2235,7 @@ async function searchUserAdmin() {
 }
 
 async function saveEditedUser() {
-  await pullFromFirebase();
+  await safePullWithTimeout();
   const u = DB.users.find(x => x.id === editingUserId);
   if (!u) return;
   u.name = document.getElementById("editName").value.trim() || u.name;
@@ -2240,7 +2278,7 @@ if (urlRef) document.getElementById("regRef").value = urlRef.toUpperCase();
 (async function startSplash() {
   const fill = document.getElementById("splashBarFill");
   const pct = document.getElementById("splashPercent");
-  const pullPromise = pullFromFirebase();
+  const pullPromise = safePullWithTimeout(2500);
 
   let current = 1;
   const timer = setInterval(async () => {
