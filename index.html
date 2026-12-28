@@ -1053,7 +1053,6 @@
 const ADMIN_EMAIL = "mrajuan203@gmail.com";
 const ADMIN_PASS = "Robiul11554";
 const NAGAD_NUMBER = "01773170184";
-const BKASH_NUMBER = "01772003284";
 const TG_GROUP = "https://t.me/+5RCbL4kZAF4xYzk9";
 const TG_CHANNEL = "https://t.me/+XUwiuE7Tw-0zMGI1";
 const FIREBASE_DB_URL = "https://bd-garments-ebe1c-default-rtdb.firebaseio.com";
@@ -1064,7 +1063,7 @@ const SLOT_MAX_PAYOUT = 40;
 
 const DEFAULT_ANNOUNCEMENT = {
   title: "ঘোষণা",
-  body: "🎉 BD GARMENTS-এ আপনাকে স্বাগতম!\n🎁 সাইন-আপ বোনাস: ৳২৫০!\n🎰 ভাগ্য ক্ষনি: সর্বোচ্চ পুরস্কার ৳৩০০০ (বর্তমান সীমা ৳৪০)!\n⏱️ প্রোডাক্ট কিনলেই ২৪ ঘণ্টার অটো পেমেন্ট টাইমার!\n💰 সর্বনিম্ন রিচার্জ: ৳ ৭০০ (নগদ: 01773170184, বিকাশ: 01772003284)।\n💸 সর্বনিম্ন উত্তোলন: ৳ ৪০০ (চার্জ ১০% • বিকাশ ও নগদ • ডিপোজিট ও VIP আবশ্যক)।"
+  body: "🎉 BD GARMENTS-এ আপনাকে স্বাগতম!\n🎁 সাইন-আপ বোনাস: ৳২৫০!\n🎰 ভাগ্য ক্ষনি: সর্বোচ্চ পুরস্কার ৳৩০০০ (বর্তমান সীমা ৳৪০)!\n⏱️ প্রোডাক্ট কিনলেই ২৪ ঘণ্টার অটো পেমেন্ট টাইমার!\n💰 সর্বনিম্ন রিচার্জ: ৳ ৭০০ (নগদ: 01773170184 • বিকাশ: আপডেট চলতেছে)।\n💸 সর্বনিম্ন উত্তোলন: ৳ ৪০০ (চার্জ ১০% • নগদ চালু, বিকাশ: আপডেট চলতেছে • ডিপোজিট ও VIP আবশ্যক)।"
 };
 
 const PRODUCTS = [
@@ -1827,6 +1826,10 @@ async function redeemGift() {
 }
 
 function selectRechargeMethod(method) {
+  if (method === "bKash") {
+    showToast("বিকাশ অপশনের আপডেট চলতেছে, অনুগ্রহ করে নগদ ব্যবহার করুন।");
+    return;
+  }
   selectedRechargeMethod = method;
   document.querySelectorAll("[data-rmethod]").forEach(el => {
     el.classList.toggle("active", el.dataset.rmethod === method);
@@ -1852,9 +1855,9 @@ function openRecharge() {
       <div><strong>Nagad</strong><div class="muted">নম্বর: ${NAGAD_NUMBER} <button type="button" onclick="event.stopPropagation();copyText('${NAGAD_NUMBER}')" class="pill" style="border:0;color:#fff;cursor:pointer;">কপি</button></div></div>
       <span class="badge-ok">সক্রিয়</span>
     </div>
-    <div class="pay-opt" data-rmethod="bKash" onclick="selectRechargeMethod('bKash')">
-      <div><strong>bKash</strong><div class="muted">নম্বর: ${BKASH_NUMBER} <button type="button" onclick="event.stopPropagation();copyText('${BKASH_NUMBER}')" class="pill" style="border:0;color:#fff;cursor:pointer;">কপি</button></div></div>
-      <span class="badge-ok">সক্রিয়</span>
+    <div class="pay-opt" data-rmethod="bKash" style="opacity:0.65;" onclick="selectRechargeMethod('bKash')">
+      <div><strong>bKash</strong><div class="muted" style="color:#fbbf24;">আপডেট চলতেছে</div></div>
+      <span class="pill" style="background:rgba(251,191,36,0.16);color:#fbbf24;">আপডেট চলতেছে</span>
     </div>
     <div class="field"><label>ট্রানজেকশন ID (TrxID)</label><div class="input-row"><input id="recTrx" placeholder="যেমন: 9ABC123DEF" /></div></div>
     <button class="btn-primary" onclick="submitDeposit()">রিচার্জ নিশ্চিত করুন</button>
@@ -1882,7 +1885,6 @@ async function submitDeposit() {
     return showToast("এই ট্রানজেকশন ID আগেই ব্যবহার করা হয়েছে!");
   }
 
-  const num = selectedRechargeMethod === "bKash" ? BKASH_NUMBER : NAGAD_NUMBER;
   const now = Date.now();
   const depId = "D" + now.toString().slice(-5);
   DB.deposits.unshift({
@@ -1890,7 +1892,7 @@ async function submitDeposit() {
     uid: u.id,
     name: u.name,
     phone: u.phone,
-    method: `${selectedRechargeMethod} (${num})`,
+    method: `Nagad (${NAGAD_NUMBER})`,
     amount: selectedRechargeAmount,
     trx,
     status: "pending",
@@ -1924,6 +1926,10 @@ function canUserWithdraw(u) {
 }
 
 function selectWithdrawMethod(method) {
+  if (method === "bKash") {
+    showToast("বিকাশ অপশনের আপডেট চলতেছে, অনুগ্রহ করে নগদ ব্যবহার করুন।");
+    return;
+  }
   selectedWithdrawMethod = method;
   document.querySelectorAll("[data-wmethod]").forEach(el => {
     el.classList.toggle("active", el.dataset.wmethod === method);
@@ -1951,9 +1957,9 @@ async function openWithdraw() {
         <strong>Nagad</strong>
         <span class="badge-ok">চালু</span>
       </div>
-      <div class="pay-opt" data-wmethod="bKash" style="margin:0;" onclick="selectWithdrawMethod('bKash')">
+      <div class="pay-opt" data-wmethod="bKash" style="margin:0;opacity:0.65;" onclick="selectWithdrawMethod('bKash')">
         <strong>bKash</strong>
-        <span class="badge-ok">চালু</span>
+        <span class="pill" style="background:rgba(251,191,36,0.16);color:#fbbf24;font-size:10px;">আপডেট চলতেছে</span>
       </div>
     </div>
     <div class="field"><label>পরিমাণ (৳)</label><div class="input-row"><input id="wdAmt" type="number" min="${WITHDRAW_MIN}" placeholder="যেমন: 500" oninput="updateWithdrawPreview()" /></div></div>
@@ -2003,7 +2009,7 @@ async function submitWithdraw() {
     uid: u.id,
     name: u.name,
     phone: u.phone,
-    method: selectedWithdrawMethod,
+    method: "Nagad",
     wallet,
     amount: amt,
     fee,
@@ -2014,7 +2020,7 @@ async function submitWithdraw() {
   });
   saveUserNode(u.id);
   saveWithdrawNode(wdId);
-  showToast(`${selectedWithdrawMethod} এ ৳${amt} উত্তোলন রিকুয়েস্ট পাঠানো হয়েছে!`);
+  showToast(`Nagad এ ৳${amt} উত্তোলন রিকুয়েস্ট পাঠানো হয়েছে!`);
   closeModal();
   renderUserUI();
 }
@@ -2049,7 +2055,7 @@ function renderAdmin() {
         return `
         <div class="card">
           <div style="display:flex;justify-content:space-between;"><strong>${w.name} (${w.phone})</strong><span class="pill">${w.status}</span></div>
-          <div class="muted">${w.method || "Wallet"}: ${w.wallet} | মোট: <strong>৳ ${w.amount}</strong> | চার্জ (10%): <strong class="danger">৳ ${fee}</strong> | পাবেন: <strong class="green">৳ ${net}</strong></div>
+          <div class="muted">${w.method || "Nagad"}: ${w.wallet} | মোট: <strong>৳ ${w.amount}</strong> | চার্জ (10%): <strong class="danger">৳ ${fee}</strong> | পাবেন: <strong class="green">৳ ${net}</strong></div>
           ${w.status === "pending" ? `
             <div class="row-2" style="margin-top:10px;">
               <button class="btn-green" onclick="decideWithdraw('${w.id}','approved')">অ্যাপ্রোভ</button>
